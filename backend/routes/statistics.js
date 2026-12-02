@@ -1,6 +1,7 @@
 const express = require('express');
 const pool = require('../database');
 const { authenticate, authorize } = require('../middleware/auth');
+const { MAX_LIBRARY_CAPACITY } = require('../config/library');
 
 const router = express.Router();
 
@@ -85,12 +86,16 @@ router.get('/', authenticate,
             `);
 
             const statistics = result.rows[0];
+            const totalCopies = Number(statistics.total_copies) || 0;
+            const capacityPercentage = Number(
+                ((totalCopies / MAX_LIBRARY_CAPACITY) * 100).toFixed(1)
+            );
 
             res.json({
                 ...statistics,
-                max_capacity: 100,
-                remaining_capacity: 100 - statistics.total_copies,
-                capacity_percentage: statistics.total_copies
+                max_capacity: MAX_LIBRARY_CAPACITY,
+                remaining_capacity: Math.max(0, MAX_LIBRARY_CAPACITY - totalCopies),
+                capacity_percentage: capacityPercentage
             });
 
         } catch (error) {

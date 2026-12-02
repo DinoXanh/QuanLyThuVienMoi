@@ -21,7 +21,7 @@ async function loadCopies(version) {
         const remaining = Number(capacity.remaining_capacity);
 
         const percentage = maximum > 0
-            ? Math.min(100, total / maximum * 100)
+            ? Math.min(100, Number((total / maximum * 100).toFixed(1)))
             : 0;
 
         pageContent.innerHTML = `

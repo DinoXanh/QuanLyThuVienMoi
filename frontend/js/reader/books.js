@@ -289,12 +289,16 @@ async function viewReaderBook(id) {
     const version = pageVersion;
 
     try {
-        const book = await apiRequest(`/books/${id}`);
+        const [book, similarBooks] = await Promise.all([
+            apiRequest(`/books/${id}`),
+            apiRequest(`/books/${id}/similar`).catch(() => [])
+        ]);
 
         if (version !== pageVersion) return;
 
         const available = Number(book.available_copies || 0);
         const cover = getSafeCoverURL(book.cover_url);
+        const similarList = Array.isArray(similarBooks) ? similarBooks : [];
 
         openModal(
             'Thông tin sách',
@@ -339,6 +343,27 @@ async function viewReaderBook(id) {
                         )}
                     </p>
                 </div>
+
+                ${similarList.length ? `
+                    <div class="similar-books-section">
+                        <h3>✨ Sách tương tự gợi ý (AI pgvector)</h3>
+                        <div class="similar-books-list">
+                            ${similarList.map(sim => `
+                                <button type="button"
+                                    class="similar-book-item"
+                                    data-similar-id="${Number(sim.id)}">
+                                    <div class="similar-book-info">
+                                        <strong>${escapeHTML(sim.title)}</strong>
+                                        <span>${escapeHTML(sim.author)}</span>
+                                    </div>
+                                    <span class="similar-score-badge">
+                                        ${Math.max(0, Math.min(100, Math.round(Number(sim.similarity || 0) * 100)))}% phù hợp
+                                    </span>
+                                </button>
+                            `).join('')}
+                        </div>
+                    </div>
+                ` : ''}
             `,
             `
                 <button class="btn-secondary"
@@ -366,6 +391,13 @@ async function viewReaderBook(id) {
             document.getElementById('readerDetailCover')
                 .appendChild(img);
         }
+
+        document.querySelectorAll('.similar-book-item').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const targetId = Number(btn.dataset.similarId);
+                if (targetId > 0) viewReaderBook(targetId);
+            });
+        });
 
         document.getElementById('closeReaderBook')
             .addEventListener('click', closeModal);

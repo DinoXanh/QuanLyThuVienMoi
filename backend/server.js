@@ -67,6 +67,42 @@ app.get('/api/admin/test',
 
 const PORT = process.env.PORT || 3000;
 
-app.listen(PORT, () => {
+async function ensureDatabaseUpgrades() {
+    try {
+        await pool.query(`
+            DO $$
+            DECLARE
+                constraint_name TEXT;
+            BEGIN
+                SELECT con.conname INTO constraint_name
+                FROM pg_constraint con
+                JOIN pg_class rel ON rel.oid = con.conrelid
+                WHERE rel.relname = 'library_capacity'
+                  AND con.contype = 'c'
+                  AND pg_get_constraintdef(con.oid) LIKE '%total_copies%'
+                  AND pg_get_constraintdef(con.oid) NOT LIKE '%1000%';
+
+                IF constraint_name IS NOT NULL THEN
+                    EXECUTE format('ALTER TABLE library_capacity DROP CONSTRAINT %I', constraint_name);
+                    ALTER TABLE library_capacity
+                    ADD CONSTRAINT library_capacity_total_copies_check
+                    CHECK (total_copies BETWEEN 0 AND 1000);
+                END IF;
+            END $$;
+        `);
+
+        await pool.query(`
+            CREATE INDEX IF NOT EXISTS idx_book_copies_book_status ON book_copies(book_id, status);
+            CREATE INDEX IF NOT EXISTS idx_borrow_requests_user_status ON borrow_requests(user_id, status);
+            CREATE INDEX IF NOT EXISTS idx_loans_user_status_due ON loans(user_id, status, due_date);
+            CREATE INDEX IF NOT EXISTS idx_book_embeddings_hnsw ON book_embeddings USING hnsw (embedding vector_cosine_ops);
+        `);
+    } catch (error) {
+        console.error('Database upgrade warning:', error.message);
+    }
+}
+
+app.listen(PORT, async () => {
     console.log(`Server đang chạy tại http://localhost:${PORT}`);
+    await ensureDatabaseUpgrades();
 });

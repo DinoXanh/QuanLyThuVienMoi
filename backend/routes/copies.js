@@ -1,6 +1,7 @@
 const express = require('express');
 const pool = require('../database');
 const { authenticate, authorize } = require('../middleware/auth');
+const { MAX_LIBRARY_CAPACITY } = require('../config/library');
 
 const router = express.Router();
 
@@ -14,8 +15,8 @@ router.get('/capacity', authenticate, async (req, res) => {
 
         res.json({
             total_copies: total,
-            max_capacity: 100,
-            remaining_capacity: 100 - total
+            max_capacity: MAX_LIBRARY_CAPACITY,
+            remaining_capacity: Math.max(0, MAX_LIBRARY_CAPACITY - total)
         });
 
     } catch (error) {
@@ -123,7 +124,7 @@ router.post('/', authenticate,
             if (error.code === '23514' &&
                 error.table === 'library_capacity') {
                 return res.status(409).json({
-                    message: 'Thư viện đã đạt giới hạn 100 cuốn sách'
+                    message: `Thư viện đã đạt giới hạn ${MAX_LIBRARY_CAPACITY} cuốn sách`
                 });
             }
 

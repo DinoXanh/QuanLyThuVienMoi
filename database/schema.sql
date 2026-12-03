@@ -115,10 +115,23 @@ CREATE TABLE book_embeddings (
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
+-- B-Tree & HNSW Indexes for query and vector search optimization
+CREATE INDEX IF NOT EXISTS idx_book_copies_book_status
+ON book_copies(book_id, status);
+
+CREATE INDEX IF NOT EXISTS idx_borrow_requests_user_status
+ON borrow_requests(user_id, status);
+
+CREATE INDEX IF NOT EXISTS idx_loans_user_status_due
+ON loans(user_id, status, due_date);
+
+CREATE INDEX IF NOT EXISTS idx_book_embeddings_hnsw
+ON book_embeddings USING hnsw (embedding vector_cosine_ops);
+
 CREATE TABLE library_capacity (
     id INT PRIMARY KEY CHECK (id = 1),
     total_copies INT NOT NULL DEFAULT 0
-        CHECK (total_copies BETWEEN 0 AND 100)
+        CHECK (total_copies BETWEEN 0 AND 1000)
 );
 
 INSERT INTO library_capacity (id, total_copies)

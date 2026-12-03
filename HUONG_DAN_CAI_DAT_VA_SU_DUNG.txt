@@ -1,0 +1,177 @@
+================================================================================
+   TAI LIEU HUONG DAN CAI DAT & SU DUNG HE THONG QUAN LY THU VIEN THONG MINH
+================================================================================
+
+Hoc phan : Chuyen de 1 - Khai thac he co so du lieu (HK1 2026 - 2027)
+Truong   : Dai hoc Van Hien - Khoa Cong nghe Thong tin
+GVHD     : ThS. Quach Anh Dung
+Nhom SV  :
+  1. Nguyen Phuoc Bao An   - MSSV: 221A010421
+  2. Nguyen Tan Phat       - MSSV: 221A010071
+  3. Nguyen Phan Diem My   - MSSV: 221A010483
+
+--------------------------------------------------------------------------------
+PHAN I. TRUY CAP NHANH HE THONG TRUC TUYEN (KHONG CAN CAI DAT)
+--------------------------------------------------------------------------------
+
+He thong da duoc trien khai truc tuyen (Cloud) va san sang su dung ngay:
+
+- Trang Web Giao dien (Frontend - Netlify):
+  https://quanlythuvienmoi.netlify.app/
+
+- May chu API (Backend - Render):
+  https://quanlythuvien-backend-r6lo.onrender.com/api
+
+- Co so du lieu (PostgreSQL 17 + pgvector - Neon Cloud)
+
+Tai khoan thu nghiem co san (co nut dien nhanh ngay tren trang dang nhap):
+  1. Tai khoan Thu thu / Quan tri vien (Admin):
+     - Ten dang nhap : admin
+     - Mat khau      : NTP21042004@
+
+  2. Tai khoan Doc gia (Reader):
+     - Ten dang nhap : DinoXanh
+     - Mat khau      : SemSamSi1234
+     (Hoac bam tab "Dang ky doc gia" de tao tai khoan sinh vien moi)
+
+* Luu y: May chu Render su dung goi mien phi, lan truy cap dau tien sau thoi
+gian nghi co the mat khoang 20-30 giay de khoi dong lai he thong va tai mo hinh
+AI Multilingual E5 Small. Cac thao tac tiep theo se phan hoi tuc thi.
+
+--------------------------------------------------------------------------------
+PHAN II. HUONG DAN CAI DAT HE THONG TREN MAY CA NHAN (LOCALHOST)
+--------------------------------------------------------------------------------
+
+1. Yeu cau moi truong:
+   - Node.js phien ban 18 tro len (khuyen nghi Node.js v20/v22 LTS).
+   - PostgreSQL 16 hoac 17 da cai dat extension "pgvector"
+     (hoac su dung chuoi ket noi PostgreSQL tren Neon.tech).
+   - Trinh duyet web hien dai (Google Chrome / Microsoft Edge / Firefox).
+   - Cong cu chay web tinh (VS Code Extension "Live Server" hoac lenh npx serve).
+
+2. Cau truc thu muc ma nguon:
+   - backend/   : Ma nguon API Node.js + Express.js + Mo hinh AI nhung van ban.
+   - frontend/  : Giao dien Web (HTML5, CSS3, JavaScript) & anh bia sach.
+   - database/  : Tap tin SQL khoi tao bang, trigger va chi muc (schema.sql).
+   - docs/      : Tai lieu thiet ke CSDL, so do va anh minh hoa.
+
+3. Cac buoc cai dat chi tiet:
+
+   Buoc 1: Khoi tao Co so du lieu (PostgreSQL + pgvector)
+   - Tao mot database moi trong PostgreSQL (vi du: quanlythuvien).
+   - Chay toan bo noi dung file "database/schema.sql" de kich hoat extension
+     vector, tao cac bang du lieu, trigger suc chua (library_capacity) va
+     cac chi muc toi uu (B-Tree, HNSW).
+   - Neu nang cap tu phien ban cu (gioi han 100 cuon), chay them file:
+     "database/upgrade_capacity_1000.sql".
+
+   Buoc 2: Cau hinh bien moi truong cho Backend
+   - Mo thu muc "backend/".
+   - Sao chep file ".env.example" thanh file ".env".
+   - Dien thong tin ket noi database va khoa bao mat JWT vao file ".env":
+       DB_HOST=localhost
+       DB_PORT=5432
+       DB_USER=postgres
+       DB_PASSWORD=<mat_khau_postgres_cua_ban>
+       DB_NAME=quanlythuvien
+       (Hoac dung: DATABASE_URL=postgresql://user:pass@host/db?sslmode=require)
+       PORT=3000
+       JWT_SECRET=<chuoi_bi_mat_bat_ky>
+       JWT_EXPIRES_IN=8h
+       ADMIN_USERNAME=admin
+       ADMIN_PASSWORD=<mat_khau_admin_tu_12_ky_tu_tro_len>
+
+   Buoc 3: Cai dat thu vien & Khoi chay Backend
+   - Mo Terminal / PowerShell tai thu muc "backend/" va chay lan luot:
+       npm install
+       node scripts/createAdmin.js
+       node server.js
+   - Khi man hinh hien thong bao "Server dang chay tai http://localhost:3000"
+     la Backend da san sang.
+   - (Tuy chon) De nap du lieu sach mau va sinh Vector AI cho toan bo sach:
+       node scripts/seedCatalog.js
+       node scripts/generateEmbeddings.js
+
+   Buoc 4: Cau hinh & Khoi chay Frontend
+   - Neu dung Backend chay tren localhost, mo file "frontend/js/api.js",
+     sua dong dau tien thanh:
+       const API_URL = 'http://localhost:3000/api';
+   - Mo thu muc "frontend/" bang VS Code -> mo file "index.html" -> bam
+     "Go Live" (Live Server), hoac chay lenh tai thu muc goc:
+       npx serve frontend
+   - Truy cap trinh duyet vao dia chi hien thi (vi du http://127.0.0.1:5500
+     hoac http://localhost:3000) de su dung.
+
+   * Luu y khi dung Live Server: Can mo truc tiep file "frontend/index.html"
+     hoac chon thu muc "frontend" lam goc. Neu thay danh sach thu muc, hay
+     bam vao thu muc "frontend" tren trinh duyet de vao giao dien web.
+
+--------------------------------------------------------------------------------
+PHAN III. HUONG DAN SU DUNG HE THONG
+--------------------------------------------------------------------------------
+
+A. PHAN HE DOC GIA (KHACH HANG / SINH VIEN)
+
+   1. Dang nhap / Dang ky:
+      - Su dung tai khoan duoc cap hoac bam tab "Dang ky doc gia" de tao tai
+        khoan moi (Ten dang nhap, Ho ten, MSSV, Lop, Mat khau).
+
+   2. Trang chu Doc gia:
+      - Theo doi so sach dang muon, da tra, yeu cau cho duyet va canh bao qua
+        han.
+      - Quy dinh chung: Moi doc gia duoc muon toi da 3 cuon cung luc, thoi han
+        muon tieu chuan la 14 ngay.
+
+   3. Tra cuu sach & Goi y sach tuong dong (AI):
+      - Loc sach theo danh muc hoac tim kiem theo ten sach / tac gia.
+      - Bam nut "Chi tiet" tren moi the sach de xem mo ta noi dung, so luong
+        ton kho va danh sach sach tuong dong goi y bang pgvector.
+
+   4. Tim kiem thong minh bang AI (Semantic Search):
+      - Vao muc "Tim kiem AI" tren thanh menu ben trai.
+      - Nhap mo ta noi dung bang ngon ngu tu nhien (vi du: "Tim hieu ve co so
+        du lieu", "Hoc lap trinh huong doi tuong") hoac chon cac goi y co san.
+      - He thong tra ve danh sach sach phu hop nhat kem diem tuong dong Cosine.
+
+   5. Dang ky muon sach & Theo doi han tra:
+      - Bam "Chon muon" de them sach vao "Phieu muon", sau do mo muc "Phieu
+        muon" -> bam "Gui yeu cau muon sach" -> "Xac nhan gui".
+      - Theo doi trang thai duyet tai "Yeu cau cua toi" (co the huy khi dang
+        cho duyet) va kiem tra ngay hen tra tai "Sach dang muon".
+
+B. PHAN HE THU THU / QUAN TRI VIEN (ADMIN DASHBOARD)
+
+   1. Tong quan he thong:
+      - Xem nhanh cac chi so KPI: Tong dau sach, tong ban sao vat ly, sach co
+        san, sach dang muon, yeu cau cho duyet, sach qua han va thanh suc chua
+        thu vien (toi da 1.000 cuon).
+
+   2. Quan ly Sach, Danh muc & Ban sao vat ly:
+      - Them, sua, xoa dau sach va gan nhieu the loai cho mot cuon sach.
+      - Khi them/sua sach, he thong tu dong tao Vector Embedding 384 chieu
+        phuc vu tim kiem AI.
+      - Vao muc "Ban sao sach" de tao ma dinh danh tung cuon sach vat ly.
+
+   3. Xu ly Muon & Tra sach (Giao dich ACID):
+      - Muc "Yeu cau muon sach": Xem chi tiet va bam "Duyet" (he thong su dung
+        giao dich ACID + khoa dong FOR UPDATE de gan ban sao an toan) hoac
+        "Tu choi" kem ly do.
+      - Muc "Danh sach dang muon": Khi doc gia mang sach den tra, bam "Xem" de
+        tra tung cuon hoac bam "Tra tat ca" de hoan tat phieu muon va cong lai
+        ton kho.
+      - Muc "Sach qua han": Theo doi cac phieu tre han tra de xu ly nhac nho.
+
+   4. Quan ly Tai khoan & Thong ke:
+      - Muc "Quan ly tai khoan": Tao moi tai khoan sinh vien/thu thu, khoa hoac
+        mo khoa the doc gia khi vi pham.
+      - Muc "Thong ke": Xem bieu do truc quan (Chart.js) ve tinh trang kho sach,
+        trang thai yeu cau, top sach muon nhieu va xu huong muon tra 6 thang.
+
+C. TIEN ICH GIAO DIEN:
+   - Nut "Che do toi" (Dark Mode) / "Che do sang" o goc tren ben phai cho phep
+     chuyen doi giao dien bao ve mat khi su dung lau dai.
+   - Giao dien tu dong thich ung (Responsive) tren may tinh va dien thoai.
+
+================================================================================
+                        CHUC BAN BAO VE CHUYEN DE THANH CONG!
+================================================================================

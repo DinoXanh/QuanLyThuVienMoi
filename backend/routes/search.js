@@ -104,7 +104,7 @@ router.get('/', authenticate, async (req, res) => {
 
             AND 1 - (
                 be.embedding <=> $1::vector
-            ) >= 0.80
+            ) >= 0.68
 
             ORDER BY
                 be.embedding <=> $1::vector,

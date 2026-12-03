@@ -112,6 +112,61 @@ router.get('/:id', authenticate, async (req, res) => {
     }
 });
 
+router.get('/:id/similar', authenticate, async (req, res) => {
+    try {
+        const id = Number(req.params.id);
+
+        if (!Number.isInteger(id) || id <= 0) {
+            return res.status(400).json({
+                message: 'ID không hợp lệ'
+            });
+        }
+
+        const result = await pool.query(`
+            SELECT
+                b.*,
+                cats.category_name,
+                cats.category_ids,
+                cats.categories,
+                copies.total_copies,
+                copies.available_copies,
+                copies.borrowed_copies,
+                1 - (be.embedding <=> target.embedding) AS similarity
+            FROM book_embeddings target
+            JOIN book_embeddings be ON be.book_id <> target.book_id
+            JOIN books b ON be.book_id = b.id
+            CROSS JOIN LATERAL (
+                SELECT string_agg(c.name, ', ' ORDER BY c.id) AS category_name,
+                    COALESCE(array_agg(c.id ORDER BY c.id), ARRAY[]::int[]) AS category_ids,
+                    COALESCE(json_agg(json_build_object('id', c.id, 'name', c.name)
+                        ORDER BY c.id), '[]'::json) AS categories
+                FROM book_categories bc
+                JOIN categories c ON c.id = bc.category_id
+                WHERE bc.book_id = b.id
+            ) cats
+            CROSS JOIN LATERAL (
+                SELECT COUNT(*)::int AS total_copies,
+                    COUNT(*) FILTER (WHERE status = 'available')::int AS available_copies,
+                    COUNT(*) FILTER (WHERE status = 'on_loan')::int AS borrowed_copies
+                FROM book_copies WHERE book_id = b.id
+            ) copies
+            WHERE target.book_id = $1
+              AND target.embedding IS NOT NULL
+              AND be.embedding IS NOT NULL
+            ORDER BY be.embedding <=> target.embedding, b.id
+            LIMIT 4
+        `, [id]);
+
+        res.json(result.rows);
+
+    } catch (error) {
+        console.error(error.message);
+        res.status(500).json({
+            message: 'Không thể lấy gợi ý sách tương đồng'
+        });
+    }
+});
+
 function validateBook(data) {
     const {
         title,

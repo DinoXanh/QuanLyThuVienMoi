@@ -170,6 +170,7 @@ rectangle "Hệ Thống Quản Lý Thư Viện Thông Minh" {
     (Xác nhận trả sách &\nTheo dõi quá hạn) as UC_ReturnBook
     (Quản lý tài khoản & Khóa thẻ) as UC_ManageUsers
     (Xem thống kê kho & Biểu đồ) as UC_Stats
+    (Xem nhật ký hoạt động\n- Audit Trail) as UC_AuditLogs
 
     UC_Search ..> UC_Recommend : <<include>>
     UC_Browse ..> UC_Recommend : <<include>>
@@ -189,6 +190,7 @@ Admin --> UC_ApproveBorrow
 Admin --> UC_ReturnBook
 Admin --> UC_ManageUsers
 Admin --> UC_Stats
+Admin --> UC_AuditLogs
 @enduml
 ```
 

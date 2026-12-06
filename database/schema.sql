@@ -108,6 +108,9 @@ CREATE TABLE activity_logs (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
+CREATE INDEX IF NOT EXISTS idx_activity_logs_created_at
+ON activity_logs(created_at DESC);
+
 CREATE TABLE book_embeddings (
     book_id INT PRIMARY KEY REFERENCES books(id)
         ON DELETE CASCADE,

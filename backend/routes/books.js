@@ -4,6 +4,7 @@ const { authenticate, authorize } = require('../middleware/auth');
 const {
     syncBookEmbedding
 } = require('../services/bookEmbedding');
+const { logActivity } = require('../services/activityLog');
 
 const router = express.Router();
 
@@ -411,6 +412,12 @@ async function saveBook(req, res, updating) {
             );
         });
 
+    await logActivity({
+        userId: req.user.id,
+        action: updating ? 'BOOK_UPDATE' : 'BOOK_CREATE',
+        details: `${updating ? 'Cập nhật' : 'Thêm mới'} sách #${book.id}: ${book.title}`
+    });
+
     res.status(updating ? 200 : 201).json({
         message: updating
             ? 'Cập nhật sách thành công'
@@ -459,6 +466,12 @@ router.delete(
                     message: 'Không tìm thấy sách'
                 });
             }
+
+            await logActivity({
+                userId: req.user.id,
+                action: 'BOOK_DELETE',
+                details: `Xóa đầu sách #${id}`
+            });
 
             res.json({
                 message: 'Xóa sách thành công'

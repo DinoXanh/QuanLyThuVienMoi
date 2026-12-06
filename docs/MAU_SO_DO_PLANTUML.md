@@ -1,17 +1,152 @@
-# MÃ NGUỒN PLANTUML CHO TOÀN BỘ 8 SƠ ĐỒ
+# MÃ NGUỒN PLANTUML CHO TOÀN BỘ 8 SƠ ĐỒ (ĐỒNG BỘ 100% VỚI DỰ ÁN THỰC TẾ)
 **Học phần:** Chuyên đề 1: Khai thác hệ cơ sở dữ liệu  
-**Đề tài:** Hệ thống Quản lý Thư viện Thông minh (Vector DB / Pgvector & Tối ưu hóa Truy vấn)
+**Đề tài:** Hệ thống Quản lý Thư viện Thông minh (PostgreSQL 17 + pgvector, Node.js/Express, Vanilla JS)
 
 ---
 
 ## 📌 HƯỚNG DẪN SỬ DỤNG
-1. Mở trang web: [plantuml.com/plantuml](https://www.plantuml.com/plantuml)
-2. Sao chép từng đoạn mã bên dưới dán vào khung vẽ.
-3. Bấm Submit để xem sơ đồ và tải ảnh PNG/SVG về dán vào báo cáo.
+- Tất cả 8 sơ đồ đã được xuất sẵn thành ảnh PNG độ phân giải cao trong thư mục [`docs/screenshots/`](screenshots/).
+- Nếu muốn tự chỉnh sửa và xuất lại: mở [plantuml.com/plantuml](https://www.plantuml.com/plantuml), dán từng đoạn mã bên dưới và bấm **Submit**.
 
 ---
 
-### 1. SƠ ĐỒ USE CASE TỔNG QUÁT (USE CASE DIAGRAM)
+### HÌNH 3.1. SƠ ĐỒ THỰC THỂ QUAN HỆ VẬT LÝ (PHYSICAL ERD - ĐÚNG `database/schema.sql`)
+```plantuml
+@startuml
+title SƠ ĐỒ THỰC THỂ QUAN HỆ VẬT LÝ (POSTGRESQL 17 + PGVECTOR)
+hide empty methods
+hide empty fields
+skinparam roundcorner 5
+skinparam linetype ortho
+skinparam shadowing false
+
+entity "users" as users {
+    * id : serial <<PK>>
+    --
+    username : varchar(50) <<UK>>
+    password_hash : text
+    full_name : varchar(100)
+    mssv : varchar(20) <<UK>>
+    class_name : varchar(50)
+    role : varchar(20)
+    is_active : boolean
+    token_version : int
+    created_at : timestamp
+}
+
+entity "categories" as categories {
+    * id : serial <<PK>>
+    --
+    name : varchar(100) <<UK>>
+    description : text
+}
+
+entity "books" as books {
+    * id : serial <<PK>>
+    --
+    title : varchar(255)
+    author : varchar(150)
+    * category_id : int <<FK>>
+    publisher : varchar(150)
+    publication_year : int
+    description : text
+    cover_url : text
+    created_at : timestamp
+}
+
+entity "book_categories" as book_categories {
+    * book_id : int <<PK, FK>>
+    * category_id : int <<PK, FK>>
+}
+
+entity "book_embeddings" as book_embeddings {
+    * book_id : int <<PK, FK>>
+    --
+    embedding : vector(384) <<pgvector, HNSW>>
+    updated_at : timestamp
+}
+
+entity "book_copies" as book_copies {
+    * id : serial <<PK>>
+    --
+    * book_id : int <<FK>>
+    copy_code : varchar(30) <<UK>>
+    status : varchar(20)
+}
+
+entity "borrow_requests" as borrow_requests {
+    * id : serial <<PK>>
+    --
+    * user_id : int <<FK>>
+    status : varchar(20)
+    created_at : timestamp
+    reviewed_by : int <<FK>>
+    reviewed_at : timestamp
+    rejection_reason : text
+}
+
+entity "borrow_request_items" as borrow_request_items {
+    * id : serial <<PK>>
+    --
+    * request_id : int <<FK>>
+    * book_id : int <<FK>>
+    quantity : int
+}
+
+entity "loans" as loans {
+    * id : serial <<PK>>
+    --
+    * request_id : int <<UK, FK>>
+    * user_id : int <<FK>>
+    * approved_by : int <<FK>>
+    borrow_date : timestamp
+    due_date : timestamp
+    return_date : timestamp
+    status : varchar(20)
+}
+
+entity "loan_items" as loan_items {
+    * id : serial <<PK>>
+    --
+    * loan_id : int <<FK>>
+    * copy_id : int <<FK>>
+    return_date : timestamp
+    status : varchar(20)
+}
+
+entity "activity_logs" as activity_logs {
+    * id : serial <<PK>>
+    --
+    user_id : int <<FK>>
+    action : varchar(100)
+    details : text
+    created_at : timestamp
+}
+
+entity "library_capacity" as library_capacity {
+    * id : int <<PK>>
+    --
+    total_copies : int <<Trigger>>
+}
+
+books ||--o{ book_categories : "has"
+categories ||--o{ book_categories : "contains"
+books ||--|| book_embeddings : "vector_384"
+books ||--o{ book_copies : "physical_copies"
+users ||--o{ borrow_requests : "submits"
+borrow_requests ||--|{ borrow_request_items : "includes"
+books ||--o{ borrow_request_items : "requested"
+borrow_requests ||--o| loans : "approved_into"
+users ||--o{ loans : "borrows"
+loans ||--|{ loan_items : "contains"
+book_copies ||--o{ loan_items : "assigned_to"
+users ||--o{ activity_logs : "logs"
+@enduml
+```
+
+---
+
+### HÌNH 3.2. SƠ ĐỒ USE CASE TỔNG QUÁT (USE CASE DIAGRAM)
 ```plantuml
 @startuml
 title SƠ ĐỒ USE CASE TỔNG QUÁT - HỆ THỐNG QUẢN LÝ THƯ VIỆN THÔNG MINH
@@ -22,24 +157,27 @@ skinparam shadowing false
 actor "Độc giả\n(Reader)" as Reader
 actor "Thủ thư / Admin\n(Librarian)" as Admin
 
-rectangle "Hệ Thống Quản Lý Thư Viện" {
+rectangle "Hệ Thống Quản Lý Thư Viện Thông Minh" {
     (Đăng ký & Đăng nhập) as UC_Auth
+    (Tra cứu danh mục sách) as UC_Browse
     (Tìm kiếm sách theo ngữ nghĩa\n- AI Semantic Search) as UC_Search
-    (Xem chi tiết & Gợi ý sách tương tự) as UC_Recommend
-    (Đặt lịch mượn sách) as UC_Borrow
-    (Xem lịch sử mượn & Hạn trả) as UC_History
+    (Xem chi tiết & Gợi ý\nsách tương đồng pgvector) as UC_Recommend
+    (Lập phiếu mượn & Gửi yêu cầu) as UC_Borrow
+    (Xem yêu cầu, sách đang mượn\n& Lịch sử trả) as UC_History
 
-    (Quản lý danh mục & Kho sách) as UC_ManageBooks
-    (Duyệt yêu cầu mượn sách) as UC_ApproveBorrow
-    (Xác nhận trả sách & Xử lý phạt) as UC_ReturnBook
-    (Quản lý độc giả & Khóa thẻ) as UC_ManageUsers
-    (Xem báo cáo & Thống kê mượn trả) as UC_Stats
+    (Quản lý đầu sách, danh mục\n& Bản sao vật lý) as UC_ManageBooks
+    (Duyệt / Từ chối yêu cầu mượn) as UC_ApproveBorrow
+    (Xác nhận trả sách &\nTheo dõi quá hạn) as UC_ReturnBook
+    (Quản lý tài khoản & Khóa thẻ) as UC_ManageUsers
+    (Xem thống kê kho & Biểu đồ) as UC_Stats
 
     UC_Search ..> UC_Recommend : <<include>>
+    UC_Browse ..> UC_Recommend : <<include>>
     UC_ReturnBook ..> UC_Stats : <<extend>>
 }
 
 Reader --> UC_Auth
+Reader --> UC_Browse
 Reader --> UC_Search
 Reader --> UC_Recommend
 Reader --> UC_Borrow
@@ -56,219 +194,130 @@ Admin --> UC_Stats
 
 ---
 
-### 2. SƠ ĐỒ THỰC THỂ QUAN HỆ VẬT LÝ (PHYSICAL ERD)
+### HÌNH 3.3. SƠ ĐỒ TUẦN TỰ GIAO DỊCH DUYỆT MƯỢN SÁCH ACID (SEQUENCE DIAGRAM)
 ```plantuml
 @startuml
-title SƠ ĐỒ THỰC THỂ QUAN HỆ VẬT LÝ (POSTGRESQL + PGVECTOR)
-hide empty methods
-hide empty fields
-skinparam roundcorner 5
-skinparam linetype ortho
-skinparam shadowing false
-
-entity "roles" as roles {
-    * id : int <<PK>>
-    --
-    name : varchar(50) <<UK>>
-    description : varchar(255)
-}
-
-entity "users" as users {
-    * id : int <<PK>>
-    --
-    username : varchar(50) <<UK>>
-    password_hash : varchar(255)
-    full_name : varchar(100)
-    mssv : varchar(20) <<UK>>
-    class_name : varchar(50)
-    * role_id : int <<FK>>
-    is_active : boolean
-    created_at : timestamp
-}
-
-entity "categories" as categories {
-    * id : int <<PK>>
-    --
-    name : varchar(100) <<UK>>
-    description : text
-}
-
-entity "books" as books {
-    * id : int <<PK>>
-    --
-    title : varchar(255)
-    author : varchar(150)
-    isbn : varchar(20) <<UK>>
-    * category_id : int <<FK>>
-    quantity : int
-    description : text
-    embedding : vector(384) <<pgvector>>
-    created_at : timestamp
-}
-
-entity "borrow_orders" as borrow_orders {
-    * id : int <<PK>>
-    --
-    * user_id : int <<FK>>
-    order_date : timestamp
-    status : varchar(30)
-    total_books : int
-}
-
-entity "borrow_details" as borrow_details {
-    * id : int <<PK>>
-    --
-    * order_id : int <<FK>>
-    * book_id : int <<FK>>
-    due_date : timestamp
-    returned_date : timestamp
-    fine_amount : numeric(10,2)
-}
-
-roles ||--o{ users : "assigned_to"
-categories ||--o{ books : "classifies"
-users ||--o{ borrow_orders : "places"
-borrow_orders ||--|{ borrow_details : "contains"
-books ||--o{ borrow_details : "referenced_in"
-@enduml
-```
-
----
-
-### 3. SƠ ĐỒ TUẦN TỰ GIAO DỊCH MƯỢN SÁCH ACID (SEQUENCE DIAGRAM)
-```plantuml
-@startuml
-title SƠ ĐỒ TUẦN TỰ GIAO DỊCH MƯỢN SÁCH (ACID TRANSACTION)
+title SƠ ĐỒ TUẦN TỰ GIAO DỊCH DUYỆT MƯỢN SÁCH (ACID TRANSACTION)
 autonumber
-skinparam responseMessageBelowArrow true
-skinparam BoxPadding 10
 skinparam shadowing false
 
-actor "Độc giả\n(Reader)" as Reader
-box "Hệ thống Quản lý Thư viện" #GhostWhite
-    participant "Giao diện Web\n(Frontend)" as UI
-    participant "Backend API\n(Server)" as API
-    database "PostgreSQL\n(pgvector)" as DB
-end box
+actor "Thủ thư\n(Librarian)" as Admin
+participant "Giao diện Web\n(Admin HTML/JS)" as FE
+participant "Backend API\n(Node.js + Express)" as BE
+database "PostgreSQL 17\n(Neon Cloud)" as DB
 
-Reader -> UI : Nhấn "Xác nhận mượn sách"
-activate UI
+Admin -> FE : Nhấn "Duyệt" yêu cầu mượn (#id)
+activate FE
+FE -> BE : PATCH /api/borrow-requests/:id/approve (JWT)
+activate BE
 
-UI -> API : POST /api/borrow\n{book_id, user_id}
-activate API
+note over BE : BẮT ĐẦU GIAO DỊCH CSDL (ACID)\nKiểm tra hạn mức, quá hạn & khóa bản sao
 
-note over API, DB #LightYellow
-  <b>BẮT ĐẦU GIAO DỊCH CSDL (ACID)</b>
-  Bảo đảm không bị xung đột khi nhiều người cùng mượn 1 cuốn
-end note
-
-API -> DB : BEGIN TRANSACTION
+BE -> DB : BEGIN TRANSACTION
 activate DB
+BE -> DB : SELECT * FROM borrow_requests WHERE id = $1 FOR UPDATE
+BE -> DB : SELECT id, is_active, role FROM users WHERE id = $1 FOR UPDATE
+BE -> DB : Kiểm tra số sách đang mượn (< 3) và tình trạng quá hạn
+BE -> DB : SELECT id, copy_code FROM book_copies\nWHERE book_id = $1 AND status = 'available'\nORDER BY id LIMIT $2 FOR UPDATE
+note right of DB : Row-level Lock trên từng bản sao\nngăn 2 giao dịch cùng cấp 1 cuốn vật lý
+DB --> BE : Trả về danh sách bản sao khả dụng
 
-API -> DB : SELECT quantity FROM books\nWHERE id = :book_id FOR UPDATE
-note right: Khóa dòng (Row-level Lock)\nngăn các giao dịch khác sửa đổi
-
-DB --> API : Trả về số lượng hiện có (quantity)
-
-alt #LightCyan [quantity > 0 : Còn sách trong kho]
-    API -> DB : UPDATE books SET quantity = quantity - 1\nWHERE id = :book_id
-    API -> DB : INSERT INTO borrow_orders (...)
-    API -> DB : INSERT INTO borrow_details (...)
-    API -> DB : COMMIT TRANSACTION
-    DB --> API : Giao dịch thành công
-    API --> UI : 201 Created (Đặt mượn thành công)
-    UI --> Reader : Thông báo thành công & Mã phiếu mượn
-
-else #MistyRose [quantity <= 0 : Hết sách]
-    API -> DB : ROLLBACK TRANSACTION
-    note right: Hủy bỏ toàn bộ thao tác,\nkhôi phục trạng thái ban đầu
-    DB --> API : Đã hủy giao dịch
-    deactivate DB
-    API --> UI : 400 Bad Request ("Sách hiện tại đã hết")
-    deactivate API
-    UI --> Reader : Hiển thị thông báo lỗi
-    deactivate UI
+alt Đủ bản sao khả dụng & hợp lệ
+    BE -> DB : INSERT INTO loans (request_id, user_id, approved_by, due_date = +14 ngày, 'active')
+    BE -> DB : INSERT INTO loan_items (loan_id, copy_id, 'borrowed')
+    BE -> DB : UPDATE book_copies SET status = 'on_loan' WHERE id = copy.id
+    BE -> DB : UPDATE borrow_requests SET status = 'approved', reviewed_by, reviewed_at
+    BE -> DB : COMMIT TRANSACTION
+    DB --> BE : Giao dịch thành công
+    BE --> FE : 200 OK ("Duyệt yêu cầu mượn sách thành công")
+    FE --> Admin : Cập nhật trạng thái Đã phê duyệt & trừ tồn kho
+else Thiếu bản sao / Quá hạn / Vượt giới hạn
+    BE -> DB : ROLLBACK TRANSACTION
+    note right of DB : Hủy toàn bộ thay đổi,\ngiữ nguyên trạng thái kho ban đầu
+    DB --> BE : Đã khôi phục giao dịch
+    BE --> FE : 409 Conflict ("Không đủ số lượng sách" / "Vượt giới hạn")
+    FE --> Admin : Hiển thị thông báo từ chối
 end
+deactivate DB
+deactivate BE
+deactivate FE
 @enduml
 ```
 
 ---
 
-### 4. SƠ ĐỒ KIẾN TRÚC HỆ THỐNG (SYSTEM ARCHITECTURE DIAGRAM)
+### HÌNH 3.4. SƠ ĐỒ KIẾN TRÚC HỆ THỐNG (SYSTEM ARCHITECTURE)
 ```plantuml
 @startuml
 title SƠ ĐỒ KIẾN TRÚC HỆ THỐNG QUẢN LÝ THƯ VIỆN THÔNG MINH
 skinparam componentStyle uml2
 skinparam shadowing false
-skinparam roundcorner 8
 
-package "Tầng Trình Diễn (Presentation Layer)" {
-    [Web Client\n(ReactJS / HTML5-CSS3-JS)] as Client
-    [Giao diện Độc giả] as UI_Reader
-    [Giao diện Quản trị / Thủ thư] as UI_Admin
-    Client ..> UI_Reader
-    Client ..> UI_Admin
+package "Tầng Trình Diễn (Presentation Layer - Netlify)" {
+    [Web Client\n(HTML5 + CSS3 + Vanilla JS)] as WebClient
+    [Phân hệ Độc giả\n(reader.html)] as ReaderUI
+    [Phân hệ Quản trị\n(admin.html + Chart.js)] as AdminUI
+    WebClient ..> ReaderUI
+    WebClient ..> AdminUI
 }
 
-package "Tầng Ứng Dụng (Application Layer)" {
-    [API Gateway / Router] as Router
-    [Auth Service\n(JWT Token)] as AuthService
-    [Library Business Service\n(Transaction Management)] as BizService
-    [Semantic Search Service] as SearchService
-    
-    Router --> AuthService
-    Router --> BizService
-    Router --> SearchService
+package "Tầng Ứng Dụng (Application Layer - Node.js + Express.js)" {
+    [Express Router & CORS] as Gateway
+    [Auth Middleware\n(JWT + Bcrypt)] as AuthSvc
+    [Library Business & ACID\n(Books, Copies, Requests, Loans)] as BizSvc
+    [Semantic Search & Sync\n(search.js, bookEmbedding.js)] as SearchSvc
+
+    Gateway --> AuthSvc
+    Gateway --> BizSvc
+    Gateway --> SearchSvc
 }
 
-package "Tầng Xử Lý AI (AI / Embedding Engine)" {
-    [Mô hình Nhúng Văn Bản\n(Sentence-Transformers\nall-MiniLM-L6-v2)] as EmbeddingModel
+package "Tầng Xử Lý AI (AI Embedding Engine)" {
+    [@huggingface/transformers\nModel: Xenova/multilingual-e5-small\n(Vector 384 chiều, CPU q8)] as EmbedModel
 }
 
-package "Tầng Dữ Liệu (Data Layer - PostgreSQL 16)" {
-    database "PostgreSQL Core DB" {
-        [Bảng Dữ liệu Quan hệ\n(users, books, orders, details)] as RelTables
-        [Chỉ mục B-Tree Index\n(Tối ưu truy vấn nghiệp vụ)] as BTreeIndex
+package "Tầng Dữ Liệu (Data Layer - PostgreSQL 17 + pgvector)" {
+    database "PostgreSQL 17 Core" {
+        [9 Bảng Nghiệp Vụ\n(users, books, book_copies,\nborrow_requests, loans, ...)] as RelationalDB
+        [Chỉ mục B-Tree Index &\nTrigger library_capacity (<= 1000)] as BTreeIdx
+        RelationalDB .. BTreeIdx
     }
-    
     database "Extension: pgvector" {
-        [Cột lưu trữ Vector\nembedding vector(384)] as VectorCol
-        [Chỉ mục HNSW / IVFFlat Index\n(Tối ưu khoảng cách Cosine)] as HNSWIndex
+        [Bảng book_embeddings\n(embedding VECTOR(384))] as VectorStore
+        [Chỉ mục HNSW Index\n(vector_cosine_ops)] as HNSWIdx
+        VectorStore .. HNSWIdx
     }
 }
 
-Client --> Router : HTTP / RESTful API (JSON)
-SearchService --> EmbeddingModel : Gửi chuỗi Text -> Nhận Vector (384 dims)
-BizService --> RelTables : SQL Queries (ACID Transaction)
-SearchService --> VectorCol : SQL: ORDER BY embedding <=> query_vector
-RelTables .. BTreeIndex
-VectorCol .. HNSWIndex
+WebClient --> Gateway : HTTP / RESTful API (JSON + Bearer JWT)
+BizSvc --> RelationalDB : SQL Queries & ACID Transactions
+SearchSvc --> EmbedModel : Văn bản (query: / passage:) -> Vector 384 chiều
+SearchSvc --> VectorStore : SQL: 1 - (embedding <=> $1::vector)\nORDER BY embedding <=> $1::vector
 @enduml
 ```
 
 ---
 
-### 5. SƠ ĐỒ LUỒNG DỮ LIỆU TẠO VECTOR (VECTOR DATA PIPELINE)
+### HÌNH 3.5. QUY TRÌNH TẠO VÀ LƯU VECTOR EMBEDDING (DATA PIPELINE)
 ```plantuml
 @startuml
 title QUY TRÌNH TẠO VÀ LƯU VECTOR EMBEDDING (DATA PIPELINE)
-start
 skinparam shadowing false
 
-:Thủ thư nhập thông tin sách mới\n(Title, Author, Category, Description, Quantity);
-:Hệ thống kiểm tra tính hợp lệ dữ liệu (Validation);
-
+start
+:Thủ thư thêm hoặc cập nhật sách\n(Title, Author, Categories, Publisher, Year, Description, Cover);
+:Backend kiểm tra tính hợp lệ (validateBook);
 if (Dữ liệu hợp lệ?) then (Có)
-    :Trích xuất chuỗi văn bản cần nhúng:\ntext = Title + " - " + Description;
-    :Gửi chuỗi text đến Mô hình Embedding\n(Sentence-Transformers all-MiniLM-L6-v2);
-    :Mô hình tính toán và sinh chuỗi Vector 384 chiều\n[0.0124, -0.4512, ..., 0.1089];
-    :Chuẩn bị câu lệnh SQL INSERT:\nINSERT INTO books(title, author, description, quantity, embedding)\nVALUES (..., '[0.0124, -0.4512, ...]');
-    :Thực thi lưu bản ghi vào CSDL PostgreSQL;
-    :PostgreSQL tự động cập nhật Vector vào\nChỉ mục HNSW (Hierarchical Navigable Small World);
-    :Thông báo "Thêm sách và tạo Vector thành công";
+    :Lưu / Cập nhật bản ghi vào bảng books & book_categories\n(trong ACID Transaction);
+    :Gọi hàm syncBookEmbedding(bookId) và createBookText(book)\nGhép: Tên sách + Tác giả + Danh mục + NXB + Năm + Mô tả;
+    :Gửi chuỗi với tiền tố "passage:" đến\n@huggingface/transformers (Xenova/multilingual-e5-small);
+    :Sinh chuỗi Vector chuẩn hóa 384 chiều\n[0.0124, -0.0451, ..., 0.0891];
+    :Thực thi SQL Upsert vào bảng book_embeddings:\nINSERT INTO book_embeddings(book_id, embedding)\nVALUES ($1, $2::vector) ON CONFLICT (book_id) DO UPDATE ...;
+    :PostgreSQL tự động cập nhật Vector vào\nChỉ mục HNSW (idx_book_embeddings_hnsw);
+    :Trả về JSON thông báo thêm/cập nhật sách thành công;
     stop
 else (Không)
-    :Báo lỗi dữ liệu không hợp lệ cho Thủ thư;
+    :Trả về 400 Bad Request ("Thông tin sách không hợp lệ");
     stop
 endif
 @enduml
@@ -276,7 +325,7 @@ endif
 
 ---
 
-### 6. SƠ ĐỒ HOẠT ĐỘNG TÌM KIẾM NGỮ NGHĨA (SEMANTIC SEARCH)
+### HÌNH 3.6. SƠ ĐỒ HOẠT ĐỘNG TÌM KIẾM SÁCH THEO NGỮ NGHĨA (SEMANTIC SEARCH)
 ```plantuml
 @startuml
 title SƠ ĐỒ HOẠT ĐỘNG TÌM KIẾM SÁCH THEO NGỮ NGHĨA (SEMANTIC SEARCH)
@@ -284,41 +333,38 @@ skinparam shadowing false
 
 |Độc giả (Web UI)|
 start
-:Nhập câu tìm kiếm bằng ngôn ngữ tự nhiên\n(VD: "Tài liệu học lập trình hướng đối tượng bằng Java");
+:Nhập câu truy vấn bằng ngôn ngữ tự nhiên\n(VD: "Tìm hiểu về cơ sở dữ liệu");
 :Bấm nút "Tìm kiếm AI";
-:Gửi request: GET /api/books/search?q=...;
+:Gửi request: GET /api/search?q=...&limit=10;
 
-|Backend API|
-:Tiếp nhận chuỗi truy vấn (query_text);
-:Gửi chuỗi sang Mô hình Embedding;
+|Backend API (Express)|
+:Xác thực JWT và kiểm tra chuỗi query (<= 500 ký tự);
+:Gọi generateEmbedding(query, 'query');
 
 |Mô hình AI Embedding|
-:Chuyển đổi chuỗi query_text\nthành Query Vector 384 chiều;
-:Trả về Query Vector cho Backend;
+:Tiền tố hóa "query: <nội dung>" và chạy\nXenova/multilingual-e5-small (pooling mean, normalize);
+:Trả về Query Vector 384 chiều;
 
-|Backend API|
-:Tạo câu lệnh SQL tìm kiếm gần nhất bằng khoảng cách Cosine:\nSELECT id, title, description,\n       (1 - (embedding <=> query_vector)) AS similarity\nFROM books\nORDER BY embedding <=> query_vector\nLIMIT 5;
-:Gửi câu lệnh SQL đến PostgreSQL;
+|PostgreSQL 17 (pgvector)|
+:Quét chỉ mục HNSW trên book_embeddings(embedding);
+:Tính độ tương đồng Cosine: 1 - (be.embedding <=> $1::vector);
+:Lọc ngưỡng >= 0.68 và JOIN books, book_categories, book_copies;
+:Sắp xếp theo khoảng cách gần nhất, lấy LIMIT 10 kết quả;
+:Trả bảng dữ liệu kèm điểm similarity;
 
-|PostgreSQL (pgvector)|
-:Quét chỉ mục HNSW trên cột embedding;
-:Tính khoảng cách Cosine (<=>) với Query Vector;
-:Lấy ra Top 5 cuốn sách có khoảng cách gần nhất;
-:Trả kết quả bảng dữ liệu cho Backend;
-
-|Backend API|
-:Đóng gói dữ liệu thành chuẩn JSON (kèm điểm độ tương đồng similarity);
-:Trả về Response 200 OK cho Web UI;
+|Backend API (Express)|
+:Đóng gói JSON { query, total_results, results };
+:Trả về 200 OK cho Giao diện Độc giả;
 
 |Độc giả (Web UI)|
-:Hiển thị danh sách 5 cuốn sách tương đồng nhất\nkèm thẻ điểm % liên quan;
+:Hiển thị lưới thẻ sách kèm điểm tương đồng Cosine\n(VD: 0.868) và nút "Chi tiết" / "Chọn mượn";
 stop
 @enduml
 ```
 
 ---
 
-### 7. SƠ ĐỒ HOẠT ĐỘNG LUỒNG MƯỢN / TRẢ SÁCH (ACTIVITY DIAGRAM)
+### HÌNH 3.7. SƠ ĐỒ QUY TRÌNH NGHIỆP VỤ MƯỢN VÀ TRẢ SÁCH TỔNG THỂ
 ```plantuml
 @startuml
 title QUY TRÌNH NGHIỆP VỤ MƯỢN VÀ TRẢ SÁCH TỔNG THỂ
@@ -326,100 +372,84 @@ skinparam shadowing false
 
 |Độc giả (Reader)|
 start
-:Tìm sách và chọn "Đặt mượn sách";
+:Tìm sách (Thủ công hoặc Tìm kiếm AI) và bấm "Chọn mượn";
+:Kiểm tra giỏ mượn & bấm "Xác nhận gửi";
 
-|Hệ thống Thư viện|
-:Tạo phiếu mượn ở trạng thái "Chờ duyệt" (PENDING);
-:Gửi thông báo xác nhận lịch hẹn nhận sách;
+|Hệ thống (Backend + DB)|
+:Kiểm tra điều kiện: không có sách quá hạn\nvà tổng số đang mượn + yêu cầu <= 3 cuốn;
+:Tạo phiếu yêu cầu (borrow_requests) trạng thái "pending";
 
-|Thủ thư (Librarian)|
-:Độc giả đến thư viện xuất trình mã phiếu;
-:Thủ thư kiểm tra sách thực tế trong kho;
-if (Sách sẵn sàng?) then (Đồng ý)
-    :Duyệt phiếu mượn (Trạng thái: APPROVED);
-    :Giao sách vật lý cho Độc giả;
-    :Hệ thống tự động ghi nhận ngày hẹn trả (Due Date);
+|Thủ thư (Librarian / Admin)|
+:Xem danh sách yêu cầu chờ duyệt;
+if (Đủ bản sao khả dụng & hợp lệ?) then (Phê duyệt)
+    :Bấm "Duyệt" (PATCH /approve - Giao dịch ACID + FOR UPDATE);
+    :Tạo phiếu mượn (loans) hạn trả +14 ngày,\ngán mã bản sao (book_copies) sang trạng thái "on_loan";
 else (Từ chối)
-    :Hủy phiếu mượn và thông báo lý do;
+    :Nhập lý do và bấm "Từ chối" (status = "rejected");
     stop
 endif
 
 |Độc giả (Reader)|
-:Sử dụng sách mượn;
-:Mang sách đến quầy trả sách;
+:Nhận và đọc sách trong thời hạn 14 ngày;
+:Mang sách đến quầy thư viện để trả;
 
-|Thủ thư (Librarian)|
-:Tiếp nhận sách và quét mã vạch phiếu mượn;
+|Thủ thư (Librarian / Admin)|
+:Kiểm tra sách thực tế (theo dõi trạng thái\ntrên tab Đang mượn hoặc Sách quá hạn);
+:Bấm "Trả sách" (từng cuốn) hoặc "Trả tất cả";
 
-|Hệ thống Thư viện|
-if (Ngày trả <= Ngày hẹn trả?) then (Đúng hạn)
-    :Cập nhật trạng thái phiếu: "ĐÃ TRẢ" (RETURNED);
-    :Cập nhật số lượng sách tồn kho: quantity = quantity + 1;
-else (Quá hạn)
-    :Tính số ngày trễ hạn:\nSố ngày trễ = Ngày trả - Ngày hẹn trả;
-    :Tính tiền phạt: fine_amount = Số ngày trễ * Đơn giá phạt/ngày;
-    :Cập nhật trạng thái phiếu: "QUÁ HẠN" (OVERDUE);
-    
-    |Thủ thư (Librarian)|
-    :Yêu cầu Độc giả thanh toán tiền phạt;
-    
-    |Độc giả (Reader)|
-    :Thanh toán tiền phạt quá hạn;
-    
-    |Thủ thư (Librarian)|
-    :Xác nhận đã thu phạt;
-    :Cập nhật hoàn tất phiếu mượn (RETURNED);
-    :Cập nhật số lượng sách tồn kho: quantity = quantity + 1;
+|Hệ thống (Backend + DB)|
+:Bắt đầu Transaction (FOR UPDATE trên loans & loan_items);
+:Cập nhật loan_items.status = 'returned' & return_date;
+:Cập nhật book_copies.status = 'available' (hoàn trả tồn kho);
+if (Tất cả cuốn trong phiếu đã trả?) then (Đủ)
+    :Cập nhật loans.status = 'returned' & hoàn tất phiếu;
+else (Còn sách chưa trả)
+    :Giữ loans.status = 'active' cho đến khi trả hết;
 endif
-
-|Hệ thống Thư viện|
-:Gửi email/thông báo hoàn tất giao dịch mượn trả;
+:Nếu độc giả trả hết sách quá hạn -> tự động mở lại quyền mượn;
 stop
 @enduml
 ```
 
 ---
 
-### 8. SƠ ĐỒ TRIỂN KHAI HỆ THỐNG (DEPLOYMENT DIAGRAM)
+### HÌNH 3.8. SƠ ĐỒ TRIỂN KHAI HỆ THỐNG TRÊN NỀN TẢNG ĐÁM MÂY (DEPLOYMENT DIAGRAM)
 ```plantuml
 @startuml
-title SƠ ĐỒ TRIỂN KHAI HỆ THỐNG BẰNG DOCKER (DEPLOYMENT DIAGRAM)
+title SƠ ĐỒ TRIỂN KHAI HỆ THỐNG TRÊN NỀN TẢNG ĐÁM MÂY (CLOUD DEPLOYMENT)
 skinparam shadowing false
-skinparam nodePadding 20
 
-node "Thiết Bị Người Dùng (Client Machine)" as ClientNode {
-    artifact "Trình duyệt Web\n(Chrome / Edge / Firefox)" as Browser {
-        component "React Single Page App\n(HTML5, CSS3, JavaScript)" as ReactApp
+node "Thiết Bị Người Dùng (Client Device)" {
+    artifact "Trình duyệt Web\n(Chrome / Edge / Firefox)" {
+        component "Frontend Web App\n(HTML5, CSS3, Vanilla JS)"
     }
 }
 
-node "Máy Chủ Triển Khai (Host Server / Cloud VPS)" as ServerHost {
-    
-    node "Docker Engine" {
-        
-        node "Container: Frontend Web Server" as WebContainer {
-            artifact "Nginx Web Server\n(Port 80 / 443)" as Nginx
-        }
-        
-        node "Container: Backend API Application" as AppContainer {
-            artifact "Node.js / Python FastAPI App\n(Port 5000)" as ApiApp
-            component "Mô hình Nhúng AI\n(Local Embeddings)" as LocalAI
-            ApiApp ..> LocalAI
-        }
-        
-        node "Container: PostgreSQL Database" as DBContainer {
-            database "PostgreSQL 16 Server\n(Port 5432)" as PostgresInstance {
-                component "Extension: pgvector" as PgVectorExt
-            }
-        }
-        
-        storage "Docker Volume Bền Vững\n(pg_data_volume)" as DBVolume
+cloud "Netlify Hosting & CDN" {
+    node "Static Web Server" {
+        artifact "quanlythuvienmoi.netlify.app\n(index.html, reader.html, admin.html, images/)" as NetlifyApp
     }
 }
 
-ReactApp --> Nginx : HTTP / HTTPS (Port 80/443)
-Nginx --> ApiApp : Proxy Pass (Port 5000)
-ApiApp --> PostgresInstance : TCP/IP Connection Pool\n(PostgreSQL Protocol - Port 5432)
-PostgresInstance --> DBVolume : Mount Disk Storage\n(/var/lib/postgresql/data)
+cloud "Render Cloud Platform (PaaS)" {
+    node "Node.js Web Service Container" {
+        artifact "quanlythuvien-backend-r6lo.onrender.com\n(Express.js REST API, Auth JWT/Bcrypt)" as RenderAPI
+        component "AI Embedding Engine\n(@huggingface/transformers\nXenova/multilingual-e5-small)" as AIWorker
+        RenderAPI ..> AIWorker : Nạp mô hình CPU (q8)
+    }
+}
+
+cloud "Neon Serverless Postgres Cloud" {
+    node "Database Cluster" {
+        database "PostgreSQL 17 Server\n(TLS/SSL Connection Pool)" {
+            component "9 Bảng Quan Hệ +\nTrigger library_capacity"
+            component "Extension: pgvector\n(Chỉ mục HNSW & Vector 384 chiều)"
+        }
+    }
+}
+
+"Frontend Web App\n(HTML5, CSS3, Vanilla JS)" <-- NetlifyApp : Tải giao diện tĩnh (HTTPS)
+"Frontend Web App\n(HTML5, CSS3, Vanilla JS)" --> RenderAPI : RESTful API Calls (HTTPS + JSON + Bearer JWT)
+RenderAPI --> "PostgreSQL 17 Server\n(TLS/SSL Connection Pool)" : TCP/SSL Pool (pg driver / DATABASE_URL)
 @enduml
 ```

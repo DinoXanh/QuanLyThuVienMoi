@@ -43,6 +43,10 @@ const pages = {
     statistics: {
         title: 'Thống kê',
         description: 'Thống kê hoạt động của thư viện'
+    },
+    activityLogs: {
+        title: 'Nhật ký hoạt động',
+        description: 'Theo dõi lịch sử thao tác và truy vết hệ thống (Audit Trail)'
     }
 };
 
@@ -218,6 +222,10 @@ async function navigateTo(page) {
 
         case 'statistics':
             await loadStatistics(version);
+            break;
+
+        case 'activityLogs':
+            await loadActivityLogs(version);
             break;
 
         default:

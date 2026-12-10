@@ -7,6 +7,7 @@ const {
     LOAN_DURATION_DAYS,
     BLOCK_OVERDUE_BORROWING
 } = require('../config/library');
+const { logActivity } = require('../services/activityLog');
 
 const router = express.Router();
 
@@ -246,6 +247,12 @@ router.post('/', authenticate,
 
             await client.query('COMMIT');
 
+            await logActivity({
+                userId: req.user.id,
+                action: 'BORROW_REQUEST_CREATE',
+                details: `Tạo yêu cầu mượn #${requestId} (${totalRequested} cuốn)`
+            });
+
             res.status(201).json({
                 message: 'Gửi yêu cầu mượn sách thành công',
                 request: request.rows[0],
@@ -299,6 +306,12 @@ router.patch('/:id/cancel', authenticate,
                 });
             }
 
+            await logActivity({
+                userId: req.user.id,
+                action: 'BORROW_REQUEST_CANCEL',
+                details: `Độc giả hủy yêu cầu mượn #${id}`
+            });
+
             res.json({
                 message: 'Hủy yêu cầu thành công',
                 request: result.rows[0]
@@ -349,6 +362,12 @@ router.patch('/:id/reject', authenticate,
                     message: 'Không thể từ chối yêu cầu này'
                 });
             }
+
+            await logActivity({
+                userId: req.user.id,
+                action: 'BORROW_REQUEST_REJECT',
+                details: `Từ chối yêu cầu #${id} (Lý do: ${rejection_reason.trim()})`
+            });
 
             res.json({
                 message: 'Đã từ chối yêu cầu mượn sách',
@@ -568,6 +587,12 @@ router.patch('/:id/approve', authenticate,
             );
 
             await client.query('COMMIT');
+
+            await logActivity({
+                userId: req.user.id,
+                action: 'BORROW_REQUEST_APPROVE',
+                details: `Phê duyệt yêu cầu #${id} -> Phiếu mượn #${loan.id} (${selectedCopies.map(c => c.copy_code).join(', ')})`
+            });
 
             res.json({
                 message: 'Duyệt yêu cầu mượn sách thành công',

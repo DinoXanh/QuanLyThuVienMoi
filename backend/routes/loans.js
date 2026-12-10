@@ -1,6 +1,7 @@
 const express = require('express');
 const pool = require('../database');
 const { authenticate, authorize } = require('../middleware/auth');
+const { logActivity } = require('../services/activityLog');
 
 const router = express.Router();
 
@@ -282,6 +283,12 @@ router.patch('/items/:id/return', authenticate,
 
             await client.query('COMMIT');
 
+            await logActivity({
+                userId: req.user.id,
+                action: 'LOAN_RETURN_ITEM',
+                details: `Xác nhận trả bản sao ${copyResult.rows[0].copy_code} (Phiếu mượn #${loanId})`
+            });
+
             res.json({
                 message: 'Trả sách thành công',
                 loan_id: loanId,
@@ -414,6 +421,12 @@ router.patch('/:id/return', authenticate,
             );
 
             await client.query('COMMIT');
+
+            await logActivity({
+                userId: req.user.id,
+                action: 'LOAN_RETURN_ALL',
+                details: `Xác nhận trả toàn bộ ${returnedCopies.length} cuốn của phiếu mượn #${id}`
+            });
 
             res.json({
                 message: 'Trả toàn bộ phiếu mượn thành công',

@@ -12,6 +12,7 @@ const borrowRequestsRoutes = require('./routes/borrowRequests');
 const loansRoutes = require('./routes/loans');
 const statisticsRoutes = require('./routes/statistics');
 const searchRoutes = require('./routes/search');
+const activityLogsRoutes = require('./routes/activityLogs');
 
 const { authenticate, authorize } = require('./middleware/auth');
 
@@ -29,6 +30,7 @@ app.use('/api/borrow-requests', borrowRequestsRoutes);
 app.use('/api/loans', loansRoutes);
 app.use('/api/statistics', statisticsRoutes);
 app.use('/api/search', searchRoutes);
+app.use('/api/activity-logs', activityLogsRoutes);
 
 app.get('/', (req, res) => {
     res.send('Backend quản lý thư viện đang hoạt động');
@@ -95,6 +97,7 @@ async function ensureDatabaseUpgrades() {
             CREATE INDEX IF NOT EXISTS idx_book_copies_book_status ON book_copies(book_id, status);
             CREATE INDEX IF NOT EXISTS idx_borrow_requests_user_status ON borrow_requests(user_id, status);
             CREATE INDEX IF NOT EXISTS idx_loans_user_status_due ON loans(user_id, status, due_date);
+            CREATE INDEX IF NOT EXISTS idx_activity_logs_created_at ON activity_logs(created_at DESC);
             CREATE INDEX IF NOT EXISTS idx_book_embeddings_hnsw ON book_embeddings USING hnsw (embedding vector_cosine_ops);
         `);
     } catch (error) {

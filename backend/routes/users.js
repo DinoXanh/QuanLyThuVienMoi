@@ -3,6 +3,7 @@ const bcrypt = require('bcrypt');
 const pool = require('../database');
 
 const { authenticate, authorize } = require('../middleware/auth');
+const { logActivity } = require('../services/activityLog');
 
 const router = express.Router();
 
@@ -99,6 +100,12 @@ router.post('/', async (req, res) => {
             ]
         );
 
+        await logActivity({
+            userId: req.user.id,
+            action: 'USER_CREATE',
+            details: `Tạo tài khoản ${result.rows[0].username} (${result.rows[0].role})`
+        });
+
         res.status(201).json({
             message: 'Tạo tài khoản thành công',
             user: result.rows[0]
@@ -161,6 +168,12 @@ router.patch('/:id/password', async (req, res) => {
             });
         }
 
+        await logActivity({
+            userId: req.user.id,
+            action: 'USER_RESET_PASSWORD',
+            details: `Đặt lại mật khẩu cho tài khoản ${result.rows[0].username}`
+        });
+
         res.json({
             message: 'Đặt lại mật khẩu thành công',
             user: result.rows[0]
@@ -214,6 +227,12 @@ router.patch('/:id/status', async (req, res) => {
                 message: 'Không tìm thấy tài khoản hoặc không có quyền'
             });
         }
+
+        await logActivity({
+            userId: req.user.id,
+            action: 'USER_STATUS_CHANGE',
+            details: `${is_active ? 'Mở khóa' : 'Khóa'} tài khoản ${result.rows[0].username}`
+        });
 
         res.json({
             message: is_active

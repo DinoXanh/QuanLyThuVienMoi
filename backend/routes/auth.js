@@ -2,6 +2,7 @@ const express = require('express');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const pool = require('../database');
+const { logActivity } = require('../services/activityLog');
 
 const router = express.Router();
 
@@ -43,6 +44,12 @@ router.post('/login', async (req, res) => {
                 expiresIn: process.env.JWT_EXPIRES_IN || '8h'
             }
         );
+
+        await logActivity({
+            userId: user.id,
+            action: 'AUTH_LOGIN',
+            details: `Tài khoản ${user.username} (${user.role}) đăng nhập hệ thống`
+        });
 
         res.json({
             message: 'Đăng nhập thành công',
@@ -132,6 +139,12 @@ router.post('/register', async (req, res) => {
         );
 
         const newUser = result.rows[0];
+
+        await logActivity({
+            userId: newUser.id,
+            action: 'AUTH_REGISTER',
+            details: `Độc giả ${newUser.username} (${newUser.full_name}) tự đăng ký tài khoản`
+        });
 
         res.status(201).json({
             message: 'Đăng ký tài khoản độc giả thành công! Vui lòng đăng nhập.',

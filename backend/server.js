@@ -2,6 +2,8 @@ require('dotenv').config();
 
 const express = require('express');
 const cors = require('cors');
+const helmet = require('helmet');
+const { rateLimit } = require('express-rate-limit');
 const pool = require('./database');
 const authRoutes = require('./routes/auth');
 const usersRoutes = require('./routes/users');
@@ -18,8 +20,76 @@ const { authenticate, authorize } = require('./middleware/auth');
 
 const app = express();
 
-app.use(cors());
-app.use(express.json());
+// Tin cậy reverse proxy của Render để rate-limit nhận đúng IP người dùng thật
+app.set('trust proxy', 1);
+
+// Bảo vệ HTTP Security Headers (chống XSS, clickjacking, MIME-sniffing)
+app.use(helmet({
+    crossOriginResourcePolicy: { policy: 'cross-origin' }
+}));
+
+// Siết chặt CORS: Chỉ cho phép Frontend chính thức và môi trường dev nội bộ
+const configuredOrigins = (process.env.ALLOWED_ORIGINS || '')
+    .split(',')
+    .map(origin => origin.trim())
+    .filter(Boolean);
+
+const defaultAllowedOrigins = new Set([
+    'https://quanlythuvienmoi.netlify.app',
+    ...configuredOrigins
+]);
+
+const allowedOriginPatterns = [
+    /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/,
+    /^https:\/\/deploy-preview-\d+--quanlythuvienmoi\.netlify\.app$/
+];
+
+function isOriginAllowed(origin) {
+    if (!origin) return true;
+    if (defaultAllowedOrigins.has(origin)) return true;
+    return allowedOriginPatterns.some(pattern => pattern.test(origin));
+}
+
+app.use(cors({
+    origin(origin, callback) {
+        if (isOriginAllowed(origin)) {
+            return callback(null, true);
+        }
+        const err = new Error('Nguồn truy cập không được phép bởi chính sách CORS');
+        err.status = 403;
+        return callback(err);
+    },
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization']
+}));
+
+app.use(express.json({ limit: '1mb' }));
+
+// Giới hạn tần suất request chống Brute-force ở cổng Đăng nhập / Đăng ký
+const authLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 20,
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+    message: {
+        message: 'Quá nhiều yêu cầu đăng nhập/đăng ký từ địa chỉ này. Vui lòng thử lại sau 15 phút.'
+    }
+});
+
+// Giới hạn tần suất chung cho API tránh spam / quá tải máy chủ
+const apiLimiter = rateLimit({
+    windowMs: 60 * 1000,
+    limit: 200,
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+    message: {
+        message: 'Hệ thống đang nhận quá nhiều yêu cầu. Vui lòng thử lại sau ít phút.'
+    }
+});
+
+app.use('/api', apiLimiter);
+app.use('/api/auth/login', authLimiter);
+app.use('/api/auth/register', authLimiter);
 
 app.use('/api/auth', authRoutes);
 app.use('/api/users', usersRoutes);
@@ -66,6 +136,13 @@ app.get('/api/admin/test',
         });
     }
 );
+
+app.use((err, req, res, next) => {
+    if (err && err.status === 403) {
+        return res.status(403).json({ message: err.message });
+    }
+    return next(err);
+});
 
 const PORT = process.env.PORT || 3000;
 

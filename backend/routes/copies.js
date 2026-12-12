@@ -2,6 +2,7 @@ const express = require('express');
 const pool = require('../database');
 const { authenticate, authorize } = require('../middleware/auth');
 const { MAX_LIBRARY_CAPACITY } = require('../config/library');
+const { logActivity } = require('../services/activityLog');
 
 const router = express.Router();
 
@@ -103,6 +104,12 @@ router.post('/', authenticate,
                 [book_id, copy_code.trim().toUpperCase()]
             );
 
+            await logActivity({
+                userId: req.user.id,
+                action: 'COPY_CREATE',
+                details: `Thêm bản sao ${result.rows[0].copy_code} cho sách #${book_id}`
+            });
+
             res.status(201).json({
                 message: 'Thêm cuốn sách thành công',
                 copy: result.rows[0]
@@ -172,6 +179,12 @@ router.delete('/:id', authenticate,
                     message: 'Không thể xóa cuốn sách đang được mượn'
                 });
             }
+
+            await logActivity({
+                userId: req.user.id,
+                action: 'COPY_DELETE',
+                details: `Xóa bản sao #${id}`
+            });
 
             res.json({
                 message: 'Xóa cuốn sách thành công'

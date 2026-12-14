@@ -7,6 +7,11 @@ const logActionMeta = {
     BOOK_CREATE: { label: 'Thêm sách mới', badge: 'status-success' },
     BOOK_UPDATE: { label: 'Cập nhật sách', badge: 'status-warning' },
     BOOK_DELETE: { label: 'Xóa sách', badge: 'status-danger' },
+    CATEGORY_CREATE: { label: 'Thêm danh mục', badge: 'status-success' },
+    CATEGORY_UPDATE: { label: 'Cập nhật danh mục', badge: 'status-warning' },
+    CATEGORY_DELETE: { label: 'Xóa danh mục', badge: 'status-danger' },
+    COPY_CREATE: { label: 'Thêm bản sao', badge: 'status-success' },
+    COPY_DELETE: { label: 'Xóa bản sao', badge: 'status-danger' },
     BORROW_REQUEST_CREATE: { label: 'Gửi yêu cầu mượn', badge: 'status-warning' },
     BORROW_REQUEST_CANCEL: { label: 'Hủy yêu cầu mượn', badge: '' },
     BORROW_REQUEST_APPROVE: { label: 'Duyệt yêu cầu mượn', badge: 'status-success' },
@@ -71,6 +76,8 @@ async function loadActivityLogs(version) {
                         <option value="">Tất cả thao tác</option>
                         <option value="AUTH_">Đăng nhập & Đăng ký</option>
                         <option value="BOOK_">Quản lý Sách</option>
+                        <option value="CATEGORY_">Quản lý Danh mục</option>
+                        <option value="COPY_">Quản lý Bản sao</option>
                         <option value="BORROW_">Yêu cầu mượn</option>
                         <option value="LOAN_">Trả sách</option>
                         <option value="USER_">Quản lý Tài khoản</option>

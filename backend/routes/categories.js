@@ -4,6 +4,7 @@ const {
     syncCategoryEmbeddings
 } = require('../services/bookEmbedding');
 const { authenticate, authorize } = require('../middleware/auth');
+const { logActivity } = require('../services/activityLog');
 
 const router = express.Router();
 
@@ -62,6 +63,12 @@ router.post('/', authenticate,
                     description?.trim() || null
                 ]
             );
+
+            await logActivity({
+                userId: req.user.id,
+                action: 'CATEGORY_CREATE',
+                details: `Thêm danh mục #${result.rows[0].id}: ${result.rows[0].name}`
+            });
 
             res.status(201).json({
                 message: 'Thêm danh mục thành công',
@@ -127,6 +134,12 @@ router.put('/:id', authenticate,
                     );
                 });
 
+            await logActivity({
+                userId: req.user.id,
+                action: 'CATEGORY_UPDATE',
+                details: `Cập nhật danh mục #${id}: ${result.rows[0].name}`
+            });
+
             res.json({
                 message: 'Cập nhật danh mục thành công',
                 category: result.rows[0]
@@ -171,6 +184,12 @@ router.delete('/:id', authenticate,
                     message: 'Không tìm thấy danh mục'
                 });
             }
+
+            await logActivity({
+                userId: req.user.id,
+                action: 'CATEGORY_DELETE',
+                details: `Xóa danh mục #${id}`
+            });
 
             res.json({
                 message: 'Xóa danh mục thành công'

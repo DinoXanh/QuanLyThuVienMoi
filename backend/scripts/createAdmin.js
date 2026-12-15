@@ -1,3 +1,7 @@
+/**
+ * SCRIPT: backend/scripts/createAdmin.js
+ * CHỨC NĂNG: Script dòng lệnh (CLI) tạo tài khoản Super Admin đầu tiên từ biến môi trường .env
+ */
 require('dotenv').config();
 
 const bcrypt = require('bcrypt');

@@ -1,3 +1,9 @@
+/**
+ * FILE: frontend/js/auth.js
+ * CHỨC NĂNG: Quản lý phiên đăng nhập trên trình duyệt (sessionStorage) và điều hướng theo vai trò RBAC
+ */
+
+// Lưu JWT token và thông tin người dùng sau khi đăng nhập thành công
 function saveSession(data) {
     if (!data.token || !data.user) {
         throw new Error('Dữ liệu đăng nhập không hợp lệ');
@@ -19,12 +25,14 @@ function getUser() {
     }
 }
 
+// Xóa phiên đăng nhập và quay về trang index.html
 function logout() {
     sessionStorage.removeItem('token');
     sessionStorage.removeItem('user');
     window.location.replace('index.html');
 }
 
+// Tự động chuyển trang tương ứng theo quyền: Admin/Thủ thư -> admin.html, Độc giả -> reader.html
 function redirectByRole() {
     const user = getUser();
 
@@ -42,6 +50,7 @@ function redirectByRole() {
     }
 }
 
+// Bảo vệ trang: Kiểm tra đăng nhập và đúng quyền cho phép trước khi khởi chạy giao diện
 function requireAuth(allowedRoles = []) {
     const user = getUser();
 

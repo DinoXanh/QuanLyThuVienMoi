@@ -1,3 +1,7 @@
+/**
+ * FILE: backend/routes/auth.js
+ * CHỨC NĂNG: API xác thực tài khoản — Đăng nhập (JWT + Bcrypt) & Tự đăng ký độc giả
+ */
 const express = require('express');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
@@ -6,6 +10,7 @@ const { logActivity } = require('../services/activityLog');
 
 const router = express.Router();
 
+// POST /api/auth/login — Xác thực tài khoản và cấp JWT token (hạn 8h, kèm token_version)
 router.post('/login', async (req, res) => {
     try {
         const { username, password } = req.body || {};
@@ -71,6 +76,7 @@ router.post('/login', async (req, res) => {
     }
 });
 
+// POST /api/auth/register — Độc giả tự đăng ký tài khoản mới (mặc định vai trò 'reader')
 router.post('/register', async (req, res) => {
     try {
         const { username, password, full_name, mssv, class_name } = req.body || {};

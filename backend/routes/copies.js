@@ -1,3 +1,7 @@
+/**
+ * FILE: backend/routes/copies.js
+ * CHỨC NĂNG: API quản lý bản sao sách vật lý (mã cá biệt copy_code) và kiểm tra sức chứa tối đa 1000 cuốn
+ */
 const express = require('express');
 const pool = require('../database');
 const { authenticate, authorize } = require('../middleware/auth');
@@ -6,6 +10,7 @@ const { logActivity } = require('../services/activityLog');
 
 const router = express.Router();
 
+// GET /api/copies/capacity — Lấy thông tin tổng số sách vật lý hiện có và sức chứa còn lại
 router.get('/capacity', authenticate, async (req, res) => {
     try {
         const result = await pool.query(
@@ -28,6 +33,7 @@ router.get('/capacity', authenticate, async (req, res) => {
     }
 });
 
+// GET /api/copies — Lấy toàn bộ danh sách bản sao vật lý (Chỉ Admin / Thủ thư)
 router.get('/', authenticate,
     authorize('super_admin', 'librarian'),
     async (req, res) => {
@@ -50,6 +56,7 @@ router.get('/', authenticate,
     }
 );
 
+// GET /api/copies/book/:bookId — Lấy danh sách bản sao của một đầu sách cụ thể
 router.get('/book/:bookId', authenticate,
     authorize('super_admin', 'librarian'),
     async (req, res) => {
@@ -80,6 +87,7 @@ router.get('/book/:bookId', authenticate,
     }
 );
 
+// POST /api/copies — Thêm bản sao mới (Trigger manage_library_capacity sẽ tự động kiểm tra trần 1000 cuốn)
 router.post('/', authenticate,
     authorize('super_admin', 'librarian'),
     async (req, res) => {
@@ -143,6 +151,7 @@ router.post('/', authenticate,
     }
 );
 
+// DELETE /api/copies/:id — Xóa bản sao đang ở trạng thái 'available' (chặn xóa nếu đang cho mượn)
 router.delete('/:id', authenticate,
     authorize('super_admin', 'librarian'),
     async (req, res) => {

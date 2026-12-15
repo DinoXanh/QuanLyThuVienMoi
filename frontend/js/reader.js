@@ -1,3 +1,8 @@
+/**
+ * FILE: frontend/js/reader.js
+ * CHỨC NĂNG: Bộ điều phối chính của Cổng Độc giả (reader.html)
+ * NHIỆM VỤ: Điều hướng 8 màn hình độc giả, tải Trang chủ Độc giả & Trang Thông tin cá nhân.
+ */
 const pageTitle = document.getElementById('pageTitle');
 const pageDescription = document.getElementById('pageDescription');
 const pageContent = document.getElementById('pageContent');
@@ -69,6 +74,7 @@ function readerInfoRow(label, value) {
     `;
 }
 
+// Tải Trang chủ Độc giả: thống kê sách đang mượn (tối đa 3), cảnh báo quá hạn, tình trạng yêu cầu và quy định
 async function loadReaderDashboard(version) {
     try {
         const [requests, loans, capacity] = await Promise.all([
@@ -299,6 +305,7 @@ async function loadReaderDashboard(version) {
     }
 }
 
+// Hiển thị thông tin tài khoản cá nhân của độc giả đang đăng nhập
 async function loadReaderProfile(version) {
     if (version !== pageVersion) return;
 
@@ -343,6 +350,7 @@ async function loadReaderProfile(version) {
     `;
 }
 
+// Chuyển đổi giữa 8 màn hình chức năng của Độc giả
 async function navigateTo(page) {
     if (!pages[page]) return;
 
@@ -409,6 +417,7 @@ async function navigateTo(page) {
     }
 }
 
+// Khởi tạo cổng Độc giả: kiểm tra quyền 'reader', tạo avatar chữ viết tắt và gắn sự kiện menu
 function initializeReader() {
     if (!requireAuth(['reader'])) return;
 

@@ -1,3 +1,8 @@
+/**
+ * FILE: frontend/js/admin/users.js
+ * CHỨC NĂNG: Giao diện Quản lý Tài khoản (Super Admin quản lý Thủ thư & Độc giả; Thủ thư quản lý Độc giả)
+ *            bao gồm tạo tài khoản, đặt lại mật khẩu và khóa/mở khóa tài khoản.
+ */
 let adminUsers = [];
 
 const userRoleLabels = {
@@ -6,6 +11,7 @@ const userRoleLabels = {
     reader: 'Độc giả'
 };
 
+// Kiểm tra quyền quản lý chéo: không được tự khóa mình hoặc thao tác lên super_admin
 function canManageUser(user) {
     const currentUser = getUser();
 
@@ -24,6 +30,7 @@ function canManageUser(user) {
         );
 }
 
+// Tải danh sách tài khoản và 4 thẻ thống kê trạng thái
 async function loadUsers(version) {
     try {
         const users = await apiRequest('/users');
@@ -321,6 +328,7 @@ function viewUser(user) {
         .addEventListener('click', closeModal);
 }
 
+// Mở modal tạo tài khoản Độc giả hoặc Thủ thư (nếu là Super Admin)
 function openCreateUserForm() {
     const currentUser = getUser();
 
@@ -548,6 +556,7 @@ async function createUser(event) {
     }
 }
 
+// Khóa hoặc mở khóa tài khoản (Backend tăng token_version để đá phiên cũ ngay lập tức)
 async function changeUserStatus(user) {
     if (!canManageUser(user)) return;
 
@@ -663,6 +672,7 @@ function openResetPasswordForm(user) {
         });
 }
 
+// Gửi yêu cầu đặt lại mật khẩu mới cho tài khoản
 async function resetUserPassword(event, id) {
     event.preventDefault();
 

@@ -1,3 +1,8 @@
+/**
+ * SCRIPT: backend/scripts/seedCatalog.js
+ * CHỨC NĂNG: Script tự động nạp dữ liệu mẫu gồm 30 đầu sách (S001–S030),
+ *            danh mục, ảnh bìa và bản sao vật lý thông qua REST API.
+ */
 const API_URL = process.env.API_URL || 'https://quanlythuvien-backend-r6lo.onrender.com/api';
 const ADMIN_USER = process.env.ADMIN_USER || 'admin';
 const ADMIN_PASS = process.env.ADMIN_PASS || 'NTP21042004@';

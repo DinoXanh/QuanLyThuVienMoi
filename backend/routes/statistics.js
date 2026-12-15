@@ -1,3 +1,7 @@
+/**
+ * FILE: backend/routes/statistics.js
+ * CHỨC NĂNG: API thống kê tổng quan kho sách/độc giả và dữ liệu biểu đồ nâng cao (6 tháng, Top 5 sách, danh mục)
+ */
 const express = require('express');
 const pool = require('../database');
 const { authenticate, authorize } = require('../middleware/auth');
@@ -5,6 +9,7 @@ const { MAX_LIBRARY_CAPACITY } = require('../config/library');
 
 const router = express.Router();
 
+// GET /api/statistics — Lấy các chỉ số KPI tổng quan và tỷ lệ % sử dụng sức chứa thư viện (1000 cuốn)
 router.get('/', authenticate,
     authorize('super_admin', 'librarian'),
     async (req, res) => {
@@ -108,6 +113,7 @@ router.get('/', authenticate,
     }
 );
 
+// GET /api/statistics/advanced — Lấy Top 5 sách mượn nhiều nhất, thống kê theo danh mục và chuỗi 6 tháng (generate_series)
 router.get('/advanced', authenticate,
     authorize('super_admin', 'librarian'),
     async (req, res) => {

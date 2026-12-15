@@ -1,3 +1,8 @@
+/**
+ * FILE: backend/routes/users.js
+ * CHỨC NĂNG: API quản lý tài khoản người dùng cho Admin/Thủ thư (xem, tạo, đổi mật khẩu, khóa/mở khóa)
+ * BẢO MẬT: Áp dụng phân quyền chéo (Thủ thư chỉ quản lý Độc giả), băm Bcrypt cost 12 và tăng token_version để đá phiên cũ.
+ */
 const express = require('express');
 const bcrypt = require('bcrypt');
 const pool = require('../database');
@@ -10,6 +15,7 @@ const router = express.Router();
 router.use(authenticate);
 router.use(authorize('super_admin', 'librarian'));
 
+// GET /api/users — Lấy danh sách tài khoản (Super Admin xem tất cả; Thủ thư chỉ xem Độc giả)
 router.get('/', async (req, res) => {
     try {
         const result = await pool.query(
@@ -32,6 +38,7 @@ router.get('/', async (req, res) => {
     }
 });
 
+// POST /api/users — Tạo tài khoản mới (Độc giả hoặc Thủ thư nếu là Super Admin)
 router.post('/', async (req, res) => {
     try {
         const {
@@ -132,6 +139,7 @@ router.post('/', async (req, res) => {
     }
 });
 
+// PATCH /api/users/:id/password — Đặt lại mật khẩu mới và tăng token_version để vô hiệu hóa các token JWT cũ
 router.patch('/:id/password', async (req, res) => {
     try {
         const id = Number(req.params.id);
@@ -190,6 +198,7 @@ router.patch('/:id/password', async (req, res) => {
 
 module.exports = router;
 
+// PATCH /api/users/:id/status — Khóa hoặc mở khóa tài khoản (khi khóa sẽ tăng token_version để đăng xuất tức thì)
 router.patch('/:id/status', async (req, res) => {
     try {
         const id = Number(req.params.id);

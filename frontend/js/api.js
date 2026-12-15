@@ -1,5 +1,11 @@
+/**
+ * FILE: frontend/js/api.js
+ * CHỨC NĂNG: Hàm tiện ích gọi API Backend (Render), tự động gắn JWT Bearer Token
+ *            và tự chuyển về trang đăng nhập nếu token hết hạn (401).
+ */
 const API_URL = 'https://quanlythuvien-backend-r6lo.onrender.com/api';
 
+// Gửi request HTTP tới Backend và xử lý lỗi chuẩn hóa
 async function apiRequest(endpoint, options = {}) {
     const token = sessionStorage.getItem('token');
 

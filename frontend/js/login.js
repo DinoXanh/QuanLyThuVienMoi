@@ -1,3 +1,7 @@
+/**
+ * FILE: frontend/js/login.js
+ * CHỨC NĂNG: Xử lý giao diện Đăng nhập & Đăng ký độc giả trên trang index.html
+ */
 const loginForm = document.getElementById('loginForm');
 const loginButton = document.getElementById('loginButton');
 const loginMessage = document.getElementById('loginMessage');
@@ -17,6 +21,7 @@ if (getToken() && getUser()) {
     redirectByRole();
 }
 
+// Chuyển đổi qua lại giữa form Đăng nhập và form Đăng ký tài khoản độc giả
 function switchAuthMode(mode) {
     loginMessage.textContent = '';
     regMessage.textContent = '';
@@ -47,6 +52,7 @@ showPassword.addEventListener('change', () => {
     passwordInput.type = showPassword.checked ? 'text' : 'password';
 });
 
+// Xử lý sự kiện submit form Đăng nhập (POST /api/auth/login)
 loginForm.addEventListener('submit', async event => {
     event.preventDefault();
 
@@ -82,6 +88,7 @@ loginForm.addEventListener('submit', async event => {
     }
 });
 
+// Xử lý sự kiện submit form Tự đăng ký độc giả (POST /api/auth/register)
 registerForm.addEventListener('submit', async event => {
     event.preventDefault();
 

@@ -1,3 +1,8 @@
+/**
+ * FILE: frontend/js/reader/requests.js
+ * CHỨC NĂNG: Trang Yêu cầu của tôi — theo dõi trạng thái duyệt (Chờ duyệt/Đã duyệt/Từ chối/Hủy),
+ *            xem lý do từ chối và cho phép hủy yêu cầu khi còn chờ duyệt.
+ */
 let readerRequests = [];
 
 const readerRequestLabels = {
@@ -28,6 +33,7 @@ function readerRequestBadge(status) {
     `;
 }
 
+// Tải danh sách yêu cầu mượn của cá nhân độc giả (/borrow-requests/my)
 async function loadReaderRequests(version) {
     try {
         const requests = await apiRequest('/borrow-requests/my');
@@ -291,6 +297,7 @@ function viewReaderRequest(request) {
         .addEventListener('click', closeModal);
 }
 
+// Hủy yêu cầu mượn khi trạng thái vẫn là 'pending' (PATCH /api/borrow-requests/:id/cancel)
 async function cancelReaderRequest(request) {
     if (request.status !== 'pending') return;
 

@@ -1,3 +1,7 @@
+/**
+ * SCRIPT: backend/scripts/testEmbedding.js
+ * CHỨC NĂNG: Script kiểm thử nhanh mô hình AI Multilingual E5 Small xem có trả về đúng vector 384 chiều hay không
+ */
 const {
     generateEmbedding
 } = require('../services/embedding');

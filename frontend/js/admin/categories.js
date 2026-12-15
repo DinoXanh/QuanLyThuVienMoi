@@ -1,5 +1,10 @@
+/**
+ * FILE: frontend/js/admin/categories.js
+ * CHỨC NĂNG: Giao diện Quản lý Danh mục sách (Thêm, Sửa, Xóa, Tìm kiếm danh mục).
+ */
 let adminCategories = [];
 
+// Tải danh sách danh mục từ API /api/categories
 async function loadCategories(version) {
     try {
         const data = await apiRequest('/categories');
@@ -140,6 +145,7 @@ function handleCategoryAction(event) {
     }
 }
 
+// Mở form thêm mới hoặc chỉnh sửa danh mục
 function openCategoryForm(category = null) {
     const editing = Boolean(category);
 
@@ -197,6 +203,7 @@ function openCategoryForm(category = null) {
         });
 }
 
+// Lưu danh mục mới hoặc cập nhật danh mục (Backend sẽ tự đồng bộ lại AI embedding nếu đổi tên)
 async function saveCategory(event, id) {
     event.preventDefault();
 

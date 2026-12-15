@@ -1,3 +1,7 @@
+/**
+ * FILE: backend/routes/categories.js
+ * CHỨC NĂNG: API quản lý danh mục sách và tự đồng bộ lại AI embedding khi đổi tên danh mục
+ */
 const express = require('express');
 const pool = require('../database');
 const {
@@ -8,6 +12,7 @@ const { logActivity } = require('../services/activityLog');
 
 const router = express.Router();
 
+// GET /api/categories — Lấy tất cả danh mục kèm số lượng đầu sách thuộc danh mục đó
 router.get('/', authenticate, async (req, res) => {
     try {
         const result = await pool.query(`
@@ -42,6 +47,7 @@ function validateCategory(name, description) {
     );
 }
 
+// POST /api/categories — Thêm danh mục sách mới (Chỉ Admin / Thủ thư)
 router.post('/', authenticate,
     authorize('super_admin', 'librarian'),
     async (req, res) => {
@@ -90,6 +96,7 @@ router.post('/', authenticate,
     }
 );
 
+// PUT /api/categories/:id — Cập nhật danh mục và đồng bộ lại vector AI cho các sách liên quan
 router.put('/:id', authenticate,
     authorize('super_admin', 'librarian'),
     async (req, res) => {
@@ -160,6 +167,7 @@ router.put('/:id', authenticate,
     }
 );
 
+// DELETE /api/categories/:id — Xóa danh mục (PostgreSQL ON DELETE RESTRICT sẽ chặn nếu còn sách dùng)
 router.delete('/:id', authenticate,
     authorize('super_admin', 'librarian'),
     async (req, res) => {

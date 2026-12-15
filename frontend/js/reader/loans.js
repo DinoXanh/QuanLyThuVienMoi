@@ -1,5 +1,11 @@
+/**
+ * FILE: frontend/js/reader/loans.js
+ * CHỨC NĂNG: Trang Sách đang mượn & Lịch sử mượn của Độc giả — theo dõi mã bản sao,
+ *            hạn trả 14 ngày, cảnh báo quá hạn và xem chi tiết từng cuốn đã/đang mượn.
+ */
 let readerLoanItems = [];
 
+// Tải toàn bộ phiếu mượn của độc giả (/loans/my) và tách theo trang Đang mượn / Lịch sử đã trả
 async function loadReaderLoans(version, page) {
     try {
         const loans = await apiRequest('/loans/my');
@@ -271,6 +277,7 @@ function handleReaderLoanAction(event) {
     }
 }
 
+// Mở modal xem chi tiết một cuốn sách đang giữ hoặc đã trả (ngày mượn, hạn trả, thủ thư duyệt)
 function viewReaderLoanItem(item) {
     const status = item.status === 'returned'
         ? 'Đã trả'

@@ -1,3 +1,7 @@
+/**
+ * FILE: backend/services/bookEmbedding.js
+ * CHỨC NĂNG: Đồng bộ hóa vector AI của từng cuốn sách hoặc cả danh mục vào bảng book_embeddings
+ */
 const pool = require('../database');
 
 const {
@@ -5,6 +9,9 @@ const {
     createBookText
 } = require('./embedding');
 
+/**
+ * Tạo hoặc cập nhật lại vector 384 chiều cho một đầu sách (gọi tự động khi thêm/sửa sách)
+ */
 async function syncBookEmbedding(bookId) {
     const result = await pool.query(`
         SELECT b.*,
@@ -30,6 +37,7 @@ async function syncBookEmbedding(bookId) {
         'passage'
     );
 
+    // Lưu vector vào PostgreSQL pgvector (nếu sách đã có vector cũ thì ghi đè cập nhật - UPSERT)
     await pool.query(`
         INSERT INTO book_embeddings (
             book_id,
@@ -49,6 +57,9 @@ async function syncBookEmbedding(bookId) {
     return true;
 }
 
+/**
+ * Đồng bộ lại vector AI cho tất cả các sách thuộc một danh mục (gọi khi Thủ thư đổi tên danh mục)
+ */
 async function syncCategoryEmbeddings(categoryId) {
     const result = await pool.query(`
         SELECT book_id AS id

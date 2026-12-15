@@ -1,3 +1,7 @@
+/**
+ * FILE: backend/routes/search.js
+ * CHỨC NĂNG: API Tìm kiếm sách thông minh theo ngữ nghĩa bằng AI (Multilingual E5 Small + PostgreSQL pgvector)
+ */
 const express = require('express');
 const pool = require('../database');
 const { authenticate } = require('../middleware/auth');
@@ -8,6 +12,7 @@ const {
 
 const router = express.Router();
 
+// GET /api/search?q=...&limit=10 — Sinh vector 384 chiều từ câu tìm kiếm và đối chiếu Cosine Similarity >= 0.68 (68%)
 router.get('/', authenticate, async (req, res) => {
     try {
         const query = req.query.q;
@@ -34,11 +39,13 @@ router.get('/', authenticate, async (req, res) => {
             });
         }
 
+        // Bước 1: Gọi mô hình Multilingual E5 Small tạo vector cho truy vấn (gắn tiền tố 'query: ')
         const embedding = await generateEmbedding(
             query,
             'query'
         );
 
+        // Bước 2: Dùng pgvector (<=> là khoảng cách Cosine) lọc các sách đạt độ tương đồng >= 0.68 (68%)
         const result = await pool.query(`
             SELECT
                 b.*,

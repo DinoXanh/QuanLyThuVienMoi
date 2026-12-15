@@ -1,7 +1,13 @@
+/**
+ * FILE: frontend/js/admin/copies.js
+ * CHỨC NĂNG: Giao diện Quản lý Bản sao sách vật lý (mã cá biệt copy_code)
+ *            và theo dõi sức chứa kho tối đa 1000 cuốn.
+ */
 let adminCopies = [];
 let copyBooks = [];
 let copyCapacity = {};
 
+// Tải đồng thời danh sách bản sao, đầu sách và thông số sức chứa hiện tại
 async function loadCopies(version) {
     try {
         const [copies, books, capacity] = await Promise.all([
@@ -225,6 +231,7 @@ function renderCopyTable() {
     `;
 }
 
+// Mở form thêm bản sao mới (kiểm tra còn sức chứa trước khi mở)
 function openCopyForm() {
     if (Number(copyCapacity.remaining_capacity) <= 0) {
         alert('Thư viện đã đạt sức chứa tối đa.');
@@ -306,6 +313,7 @@ function openCopyForm() {
         .addEventListener('submit', saveCopy);
 }
 
+// Gửi yêu cầu tạo bản sao vật lý mới (POST /api/copies)
 async function saveCopy(event) {
     event.preventDefault();
 
@@ -371,6 +379,7 @@ function handleCopyAction(event) {
     }
 }
 
+// Xóa bản sao đang ở trạng thái 'available' (Trigger tự trừ tổng sức chứa)
 async function deleteCopy(copy) {
     if (copy.status !== 'available') {
         alert('Không thể xóa sách đang được mượn.');

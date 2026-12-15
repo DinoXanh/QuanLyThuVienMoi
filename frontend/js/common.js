@@ -1,3 +1,9 @@
+/**
+ * FILE: frontend/js/common.js
+ * CHỨC NĂNG: Các tiện ích giao diện dùng chung: Chế độ Sáng/Tối (Dark Mode), chống XSS (escapeHTML) và hộp thoại Modal
+ */
+
+// Áp dụng giao diện Sáng hoặc Tối dựa theo lựa chọn lưu trong localStorage
 function applyTheme() {
     const darkMode = localStorage.getItem('theme') === 'dark';
 
@@ -24,6 +30,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('themeToggle')
         ?.addEventListener('click', toggleTheme);
 });
+// Mã hóa ký tự HTML đặc biệt để ngăn chặn lỗ hổng XSS khi hiển thị dữ liệu từ CSDL
 function escapeHTML(value) {
     return String(value ?? '').replace(/[&<>"']/g, char => ({
         '&': '&amp;',
@@ -34,10 +41,12 @@ function escapeHTML(value) {
     })[char]);
 }
 
+// Đóng hộp thoại Modal hiện tại
 function closeModal() {
     document.getElementById('modalOverlay')?.remove();
 }
 
+// Mở hộp thoại Modal dùng chung với tiêu đề, nội dung HTML và thanh nút chân trang
 function openModal(title, content, footer = '') {
     closeModal();
 

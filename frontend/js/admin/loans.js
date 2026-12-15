@@ -1,3 +1,8 @@
+/**
+ * FILE: frontend/js/admin/loans.js
+ * CHỨC NĂNG: Giao diện Quản lý Phiếu mượn (Đang mượn / Đã trả / Quá hạn)
+ *            và xử lý xác nhận trả từng cuốn hoặc trả toàn bộ phiếu cho Thủ thư.
+ */
 let adminLoans = [];
 
 const loanEndpoints = {
@@ -36,6 +41,7 @@ function loanStatusBadge(loan) {
     `;
 }
 
+// Tải danh sách phiếu mượn theo từng tab (/loans/active, /loans/returned, /loans/overdue)
 async function loadLoans(version, page) {
     try {
         const endpoint = loanEndpoints[page];
@@ -255,6 +261,7 @@ function loanDetailRow(label, value) {
     `;
 }
 
+// Mở modal xem chi tiết các cuốn sách vật lý trong 1 phiếu mượn
 async function viewLoan(id) {
     const version = pageVersion;
 
@@ -395,6 +402,7 @@ async function viewLoan(id) {
     }
 }
 
+// Xác nhận trả lẻ từng cuốn sách trong phiếu (PATCH /api/loans/items/:id/return)
 async function returnSingleBook(itemId, loanId) {
     if (!confirm('Xác nhận độc giả đã trả cuốn sách này?')) {
         return;
@@ -443,6 +451,7 @@ async function returnSingleBook(itemId, loanId) {
     }
 }
 
+// Xác nhận trả toàn bộ các cuốn còn lại của phiếu mượn (PATCH /api/loans/:id/return)
 async function returnAllBooks(loan) {
     if (loan.status !== 'active') return;
 

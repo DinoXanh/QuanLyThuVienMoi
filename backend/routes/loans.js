@@ -1,3 +1,7 @@
+/**
+ * FILE: backend/routes/loans.js
+ * CHỨC NĂNG: API quản lý phiếu mượn (đang mượn, đã trả, quá hạn) và xử lý trả từng cuốn / trả toàn bộ phiếu
+ */
 const express = require('express');
 const pool = require('../database');
 const { authenticate, authorize } = require('../middleware/auth');
@@ -5,6 +9,7 @@ const { logActivity } = require('../services/activityLog');
 
 const router = express.Router();
 
+// Câu truy vấn tổng hợp phiếu mượn kèm chi tiết từng bản sao vật lý (json_agg) và cờ quá hạn (is_overdue)
 const loanQuery = `
     SELECT l.*,
         u.full_name,
@@ -47,6 +52,7 @@ const loanQuery = `
     LEFT JOIN books b ON bc.book_id = b.id
 `;
 
+// GET /api/loans/active — Danh sách các phiếu mượn đang hoạt động (Chỉ Admin / Thủ thư)
 router.get('/active', authenticate,
     authorize('super_admin', 'librarian'),
     async (req, res) => {
@@ -69,6 +75,7 @@ router.get('/active', authenticate,
     }
 );
 
+// GET /api/loans/returned — Danh sách các phiếu mượn đã trả xong toàn bộ
 router.get('/returned', authenticate,
     authorize('super_admin', 'librarian'),
     async (req, res) => {
@@ -91,6 +98,7 @@ router.get('/returned', authenticate,
     }
 );
 
+// GET /api/loans/overdue — Danh sách các phiếu mượn đang bị quá hạn trả
 router.get('/overdue', authenticate,
     authorize('super_admin', 'librarian'),
     async (req, res) => {
@@ -114,6 +122,7 @@ router.get('/overdue', authenticate,
     }
 );
 
+// GET /api/loans/my — Độc giả xem tất cả phiếu mượn đang giữ và lịch sử của chính mình
 router.get('/my', authenticate,
     authorize('reader'),
     async (req, res) => {
@@ -137,6 +146,7 @@ router.get('/my', authenticate,
     }
 );
 
+// GET /api/loans/:id — Xem chi tiết 1 phiếu mượn (Độc giả chỉ xem được phiếu của mình)
 router.get('/:id', authenticate,
     async (req, res) => {
         try {
@@ -175,6 +185,7 @@ router.get('/:id', authenticate,
     }
 );
 
+// PATCH /api/loans/items/:id/return — Xác nhận trả lẻ 1 bản sao trong phiếu (Transaction + FOR UPDATE; tự đóng phiếu nếu đã trả hết)
 router.patch('/items/:id/return', authenticate,
     authorize('super_admin', 'librarian'),
     async (req, res) => {
@@ -319,6 +330,7 @@ router.patch('/items/:id/return', authenticate,
     }
 );
 
+// PATCH /api/loans/:id/return — Xác nhận trả toàn bộ các cuốn chưa trả trong 1 phiếu (Transaction + FOR UPDATE)
 router.patch('/:id/return', authenticate,
     authorize('super_admin', 'librarian'),
     async (req, res) => {

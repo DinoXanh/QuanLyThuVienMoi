@@ -1,5 +1,11 @@
+/**
+ * FILE: frontend/js/reader/search.js
+ * CHỨC NĂNG: Trang Tìm kiếm Thông minh AI — cho phép độc giả mô tả nội dung cần tìm
+ *            bằng ngôn ngữ tự nhiên (Việt/Anh) và gọi API /api/search (E5 Small + pgvector >= 68%).
+ */
 let aiSearchVersion = 0;
 
+// Khởi tạo giao diện Tìm kiếm AI với ô nhập mô tả (tối đa 500 ký tự) và các câu gợi ý mẫu
 function loadReaderAISearch(version) {
     if (version !== pageVersion) return;
 
@@ -103,6 +109,7 @@ function updateAICharacterCount() {
         .textContent = `${input.value.length} / 500 ký tự`;
 }
 
+// Gửi nội dung mô tả lên GET /api/search?q=...&limit=10 và hiển thị kết quả kèm điểm tương đồng
 async function performAISearch(event) {
     event.preventDefault();
 

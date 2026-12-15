@@ -1,3 +1,7 @@
+/**
+ * SCRIPT: backend/scripts/generateEmbeddings.js
+ * CHỨC NĂNG: Script tạo hàng loạt vector AI 384 chiều cho toàn bộ đầu sách hiện có trong CSDL
+ */
 const pool = require('../database');
 
 const {

@@ -1,3 +1,8 @@
+/**
+ * FILE: frontend/js/admin/activityLogs.js
+ * CHỨC NĂNG: Trang Nhật ký hoạt động (Audit Trail) cho phép Admin/Thủ thư tra cứu,
+ *            lọc theo nhóm thao tác (AUTH_, BOOK_, BORROW_, LOAN_, USER_...) và từ khóa.
+ */
 let activityLogsData = [];
 let logFetchVersion = 0;
 
@@ -48,6 +53,7 @@ function logActionBadge(action) {
     `;
 }
 
+// Tải toàn bộ trang Nhật ký hoạt động kèm 4 thẻ thống kê tổng quan
 async function loadActivityLogs(version) {
     try {
         const data = await apiRequest('/activity-logs');
@@ -125,6 +131,7 @@ async function loadActivityLogs(version) {
     }
 }
 
+// Gọi API lọc nhật ký theo từ khóa và nhóm thao tác đã chọn
 async function fetchFilteredActivityLogs() {
     const table = document.getElementById('activityLogsTable');
     if (!table) return;
@@ -162,6 +169,7 @@ async function fetchFilteredActivityLogs() {
     }
 }
 
+// Vẽ bảng danh sách nhật ký hoạt động ra giao diện
 function renderActivityLogsTable() {
     const table = document.getElementById('activityLogsTable');
     if (!table) return;

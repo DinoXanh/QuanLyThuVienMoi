@@ -1,6 +1,16 @@
+/**
+ * FILE: backend/middleware/auth.js
+ * CHỨC NĂNG: Middleware bảo mật — Xác thực danh tính (JWT) và Phân quyền truy cập (RBAC)
+ */
 const jwt = require('jsonwebtoken');
 const pool = require('../database');
 
+/**
+ * Middleware 1: Xác thực Token JWT từ header Authorization ("Bearer <token>")
+ * - Kiểm tra chữ ký HS256 và hạn sử dụng token.
+ * - Truy vấn CSDL kiểm tra tài khoản còn hoạt động (is_active) và khớp token_version
+ *   (giúp thu hồi ngay phiên đăng nhập cũ nếu Admin khóa tài khoản hoặc đổi mật khẩu).
+ */
 async function authenticate(req, res, next) {
     const header = req.headers.authorization;
 
@@ -58,6 +68,11 @@ async function authenticate(req, res, next) {
     }
 }
 
+/**
+ * Middleware 2: Kiểm tra phân quyền (RBAC - Role-Based Access Control)
+ * - Nhận vào danh sách vai trò hợp lệ (ví dụ: 'super_admin', 'librarian', 'reader').
+ * - Trả về lỗi 403 Forbidden nếu vai trò của req.user không nằm trong danh sách cho phép.
+ */
 function authorize(...roles) {
     return (req, res, next) => {
         if (!req.user || !roles.includes(req.user.role)) {

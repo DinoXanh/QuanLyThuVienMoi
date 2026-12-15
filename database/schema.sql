@@ -1,7 +1,14 @@
+-- =========================================================================
+-- FILE: database/schema.sql
+-- CHỨC NĂNG: Kịch bản khởi tạo toàn bộ 12 bảng, khóa ngoại, chỉ mục & Trigger
+--            cho hệ quản trị cơ sở dữ liệu PostgreSQL 17 + pgvector
+-- =========================================================================
 BEGIN;
 
+-- Kích hoạt extension pgvector để lưu trữ và tìm kiếm vector AI (384 chiều)
 CREATE EXTENSION IF NOT EXISTS vector;
 
+-- 1. Bảng người dùng (Quản trị viên cấp cao, Thủ thư, Độc giả)
 CREATE TABLE users (
     id SERIAL PRIMARY KEY,
     username VARCHAR(50) UNIQUE NOT NULL,
@@ -16,12 +23,14 @@ CREATE TABLE users (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
+-- 2. Bảng danh mục thể loại sách
 CREATE TABLE categories (
     id SERIAL PRIMARY KEY,
     name VARCHAR(100) UNIQUE NOT NULL,
     description TEXT
 );
 
+-- 3. Bảng đầu sách (thông tin chung về tựa sách, tác giả, NXB, mô tả, ảnh bìa)
 CREATE TABLE books (
     id SERIAL PRIMARY KEY,
     title VARCHAR(255) NOT NULL,
@@ -34,6 +43,7 @@ CREATE TABLE books (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
+-- 4. Bảng trung gian N-N giữa sách và danh mục (1 đầu sách có thể thuộc nhiều danh mục)
 CREATE TABLE book_categories (
     book_id INT NOT NULL REFERENCES books(id)
         ON DELETE CASCADE,
@@ -45,6 +55,7 @@ CREATE TABLE book_categories (
 CREATE INDEX idx_book_categories_category_id
 ON book_categories(category_id);
 
+-- 5. Bảng bản sao vật lý từng cuốn sách ngoài thực tế (gắn mã cá biệt copy_code duy nhất)
 CREATE TABLE book_copies (
     id SERIAL PRIMARY KEY,
     book_id INT NOT NULL REFERENCES books(id),
@@ -53,6 +64,7 @@ CREATE TABLE book_copies (
         CHECK (status IN ('available', 'on_loan'))
 );
 
+-- 6. Bảng yêu cầu mượn sách do độc giả gửi lên chờ thủ thư xử lý
 CREATE TABLE borrow_requests (
     id SERIAL PRIMARY KEY,
     user_id INT NOT NULL REFERENCES users(id),
@@ -66,6 +78,7 @@ CREATE TABLE borrow_requests (
     rejection_reason TEXT
 );
 
+-- 7. Bảng chi tiết sách và số lượng nằm trong mỗi yêu cầu mượn
 CREATE TABLE borrow_request_items (
     id SERIAL PRIMARY KEY,
     request_id INT NOT NULL REFERENCES borrow_requests(id),
@@ -74,6 +87,7 @@ CREATE TABLE borrow_request_items (
     UNIQUE (request_id, book_id)
 );
 
+-- 8. Bảng phiếu mượn chính thức (tạo tự động khi Thủ thư phê duyệt yêu cầu mượn)
 CREATE TABLE loans (
     id SERIAL PRIMARY KEY,
     request_id INT UNIQUE NOT NULL REFERENCES borrow_requests(id),
@@ -86,6 +100,7 @@ CREATE TABLE loans (
         CHECK (status IN ('active', 'returned'))
 );
 
+-- 9. Bảng chi tiết từng bản sao vật lý đang được mượn/trả trong mỗi phiếu mượn
 CREATE TABLE loan_items (
     id SERIAL PRIMARY KEY,
     loan_id INT NOT NULL REFERENCES loans(id),
@@ -96,10 +111,12 @@ CREATE TABLE loan_items (
     UNIQUE (loan_id, copy_id)
 );
 
+-- Chỉ mục duy nhất có điều kiện: Đảm bảo 1 bản sao vật lý không bao giờ bị mượn trùng 2 lần cùng lúc
 CREATE UNIQUE INDEX unique_active_copy
 ON loan_items(copy_id)
 WHERE status = 'borrowed';
 
+-- 10. Bảng nhật ký hoạt động (Audit Trail) ghi vết các thao tác quan trọng của người dùng & quản trị viên
 CREATE TABLE activity_logs (
     id SERIAL PRIMARY KEY,
     user_id INT REFERENCES users(id),
@@ -111,6 +128,7 @@ CREATE TABLE activity_logs (
 CREATE INDEX IF NOT EXISTS idx_activity_logs_created_at
 ON activity_logs(created_at DESC);
 
+-- 11. Bảng lưu vector ngữ nghĩa 384 chiều của từng đầu sách phục vụ Tìm kiếm AI & Gợi ý tương đồng
 CREATE TABLE book_embeddings (
     book_id INT PRIMARY KEY REFERENCES books(id)
         ON DELETE CASCADE,
@@ -131,6 +149,7 @@ ON loans(user_id, status, due_date);
 CREATE INDEX IF NOT EXISTS idx_book_embeddings_hnsw
 ON book_embeddings USING hnsw (embedding vector_cosine_ops);
 
+-- 12. Bảng kiểm soát tổng sức chứa sách vật lý của thư viện (tối đa 1000 cuốn)
 CREATE TABLE library_capacity (
     id INT PRIMARY KEY CHECK (id = 1),
     total_copies INT NOT NULL DEFAULT 0
@@ -140,6 +159,7 @@ CREATE TABLE library_capacity (
 INSERT INTO library_capacity (id, total_copies)
 VALUES (1, 0);
 
+-- Hàm Trigger PL/pgSQL: Tự động cộng/trừ total_copies khi thêm hoặc xóa bản sao sách
 CREATE FUNCTION update_library_capacity()
 RETURNS TRIGGER AS $$
 BEGIN

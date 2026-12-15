@@ -1,3 +1,7 @@
+/**
+ * FILE: backend/routes/activityLogs.js
+ * CHỨC NĂNG: API xem nhật ký hoạt động (Audit Trail) và thống kê số lượng thao tác cho Admin/Thủ thư
+ */
 const express = require('express');
 const pool = require('../database');
 const { authenticate, authorize } = require('../middleware/auth');
@@ -7,6 +11,7 @@ const router = express.Router();
 router.use(authenticate);
 router.use(authorize('super_admin', 'librarian'));
 
+// GET /api/activity-logs — Lọc và lấy danh sách nhật ký mới nhất kèm thống kê tổng/hôm nay/xác thực/mượn-trả
 router.get('/', async (req, res) => {
     try {
         const { action, search } = req.query;

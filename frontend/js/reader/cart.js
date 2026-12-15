@@ -1,5 +1,11 @@
+/**
+ * FILE: frontend/js/reader/cart.js
+ * CHỨC NĂNG: Trang Phiếu mượn tạm (Cart) của Độc giả — tăng/giảm số lượng,
+ *            kiểm tra hạn mức còn lại và gửi yêu cầu mượn sách lên Thủ thư duyệt.
+ */
 let cartSubmitting = false;
 
+// Tải trạng thái sách đang mượn để tính hạn mức còn lại trước khi vẽ giỏ phiếu mượn
 async function loadBorrowCart(version) {
     try {
         const loans = await apiRequest('/loans/my');
@@ -244,6 +250,7 @@ function clearBorrowCart() {
     navigateTo('borrowCart');
 }
 
+// Mở modal tóm tắt danh sách sách đăng ký để độc giả xác nhận lần cuối trước khi gửi
 function confirmBorrowRequest() {
     if (!borrowCart.length || cartSubmitting) return;
 
@@ -305,6 +312,7 @@ function confirmBorrowRequest() {
         .addEventListener('click', submitBorrowRequest);
 }
 
+// Gửi POST /api/borrow-requests lên Backend và chuyển sang trang Theo dõi yêu cầu
 async function submitBorrowRequest() {
     if (!borrowCart.length || cartSubmitting) return;
 

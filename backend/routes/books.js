@@ -1,3 +1,8 @@
+/**
+ * FILE: backend/routes/books.js
+ * CHỨC NĂNG: API quản lý đầu sách (CRUD đa danh mục), gợi ý 4 sách tương đồng bằng AI pgvector
+ *            và tự động đồng bộ vector AI khi thêm/cập nhật đầu sách.
+ */
 const express = require('express');
 const pool = require('../database');
 const { authenticate, authorize } = require('../middleware/auth');
@@ -8,6 +13,7 @@ const { logActivity } = require('../services/activityLog');
 
 const router = express.Router();
 
+// Truy vấn chuẩn lấy thông tin đầu sách kèm danh sách danh mục (CROSS JOIN LATERAL) và thống kê bản sao
 const bookQuery = `
     SELECT b.*, cats.category_name, cats.category_ids, cats.categories,
         copies.total_copies, copies.available_copies, copies.borrowed_copies
@@ -29,6 +35,7 @@ const bookQuery = `
     ) copies
 `;
 
+// GET /api/books — Lấy danh sách đầu sách, hỗ trợ lọc theo từ khóa (tên sách/tác giả) và danh mục
 router.get('/', authenticate, async (req, res) => {
     try {
         const { search, category_id } = req.query;
@@ -81,6 +88,7 @@ router.get('/', authenticate, async (req, res) => {
     }
 });
 
+// GET /api/books/:id — Lấy thông tin chi tiết 1 đầu sách kèm số lượng bản sao
 router.get('/:id', authenticate, async (req, res) => {
     try {
         const id = Number(req.params.id);
@@ -113,6 +121,7 @@ router.get('/:id', authenticate, async (req, res) => {
     }
 });
 
+// GET /api/books/:id/similar — Gợi ý Top 4 sách tương đồng nhất về nội dung dựa trên khoảng cách Cosine pgvector
 router.get('/:id/similar', authenticate, async (req, res) => {
     try {
         const id = Number(req.params.id);
@@ -168,6 +177,7 @@ router.get('/:id/similar', authenticate, async (req, res) => {
     }
 });
 
+// Kiểm tra tính hợp lệ của dữ liệu đầu sách trước khi lưu vào CSDL
 function validateBook(data) {
     const {
         title,
@@ -261,6 +271,7 @@ function bookValues(data, ids) {
     ];
 }
 
+// Hàm dùng chung để Thêm mới (POST) hoặc Cập nhật (PUT) đầu sách kèm danh mục trong ACID Transaction
 async function saveBook(req, res, updating) {
     const data = req.body || {};
     const id = updating ? Number(req.params.id) : null;
@@ -285,6 +296,7 @@ async function saveBook(req, res, updating) {
         let existingIds = [];
 
         if (updating) {
+            // Khóa dòng đầu sách đang sửa bằng FOR UPDATE để tránh xung đột cập nhật đồng thời
             const existing = await client.query(
                 `SELECT id FROM books
                  WHERE id = $1 FOR UPDATE`,
@@ -404,6 +416,7 @@ async function saveBook(req, res, updating) {
         }
     }
 
+    // Tự động tạo/cập nhật lại vector AI 384 chiều cho sách vừa lưu
     await syncBookEmbedding(book.id)
         .catch(error => {
             console.error(
@@ -426,6 +439,7 @@ async function saveBook(req, res, updating) {
     });
 }
 
+// POST /api/books — Tạo đầu sách mới (Chỉ Thủ thư / Quản trị viên)
 router.post(
     '/',
     authenticate,
@@ -433,6 +447,7 @@ router.post(
     (req, res) => saveBook(req, res, false)
 );
 
+// PUT /api/books/:id — Cập nhật thông tin đầu sách (Chỉ Thủ thư / Quản trị viên)
 router.put(
     '/:id',
     authenticate,
@@ -440,6 +455,7 @@ router.put(
     (req, res) => saveBook(req, res, true)
 );
 
+// DELETE /api/books/:id — Xóa đầu sách (bị chặn nếu đang có bản sao vật lý hoặc lịch sử mượn)
 router.delete(
     '/:id',
     authenticate,

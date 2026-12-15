@@ -1,7 +1,13 @@
+/**
+ * FILE: frontend/js/reader/books.js
+ * CHỨC NĂNG: Trang Tra cứu sách cho Độc giả — tìm theo tên/tác giả/danh mục,
+ *            xem chi tiết kèm Top 4 sách gợi ý tương đồng AI pgvector và thêm sách vào Phiếu mượn.
+ */
 let readerBooks = [];
 let readerBookSearchVersion = 0;
 let borrowCart = [];
 
+// Khởi tạo giao diện Tra cứu sách kèm thanh tìm kiếm và bộ lọc danh mục
 async function loadReaderBooks(version) {
     try {
         const categories = await apiRequest('/categories');
@@ -162,6 +168,7 @@ function getSafeCoverURL(value) {
     return '';
 }
 
+// Vẽ 1 thẻ sách (khi tìm kiếm bằng AI sẽ hiển thị thêm Điểm tương đồng Cosine)
 function readerBookCard(book, showSimilarity = false) {
     const available = Number(book.available_copies || 0);
     const cover = getSafeCoverURL(book.cover_url);
@@ -285,6 +292,7 @@ function handleReaderBookAction(event) {
     }
 }
 
+// Mở hộp thoại chi tiết sách và gọi song song API /books/:id/similar để lấy Top 4 sách gợi ý AI
 async function viewReaderBook(id) {
     const version = pageVersion;
 
@@ -424,6 +432,7 @@ function updateCartCount() {
         .textContent = getCartQuantity();
 }
 
+// Kiểm tra hạn mức (tối đa 3 cuốn, không có sách quá hạn, đủ tồn kho) rồi thêm sách vào giỏ phiếu mượn
 async function addBookToCart(id, button) {
     if (cartSubmitting) return;
     if (button) button.disabled = true;

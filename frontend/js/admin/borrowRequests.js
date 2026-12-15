@@ -1,3 +1,8 @@
+/**
+ * FILE: frontend/js/admin/borrowRequests.js
+ * CHỨC NĂNG: Giao diện Duyệt Yêu cầu mượn sách (Admin/Thủ thư) — lọc theo trạng thái,
+ *            xem chi tiết sách yêu cầu, phê duyệt (tạo phiếu mượn) hoặc từ chối kèm lý do.
+ */
 let adminRequests = [];
 
 const requestStatusLabels = {
@@ -28,6 +33,7 @@ function formatRequestDate(value) {
     return new Date(value).toLocaleString('vi-VN');
 }
 
+// Tải danh sách yêu cầu mượn sách và 4 thẻ thống kê trạng thái
 async function loadBorrowRequests(version) {
     try {
         const requests = await apiRequest('/borrow-requests');
@@ -266,6 +272,7 @@ function requestDetailRow(label, value) {
     `;
 }
 
+// Mở modal xem chi tiết độc giả và danh sách sách trong yêu cầu mượn
 function viewBorrowRequest(request) {
     openModal(
         `Chi tiết yêu cầu #${request.id}`,
@@ -332,6 +339,7 @@ function viewBorrowRequest(request) {
         .addEventListener('click', closeModal);
 }
 
+// Phê duyệt yêu cầu mượn (gọi PATCH /api/borrow-requests/:id/approve chạy ACID Transaction)
 async function approveBorrowRequest(request) {
     if (request.status !== 'pending') return;
 
@@ -376,6 +384,7 @@ async function approveBorrowRequest(request) {
     }
 }
 
+// Mở form nhập lý do và xác nhận từ chối yêu cầu mượn
 function openRejectRequestForm(request) {
     if (request.status !== 'pending') return;
 

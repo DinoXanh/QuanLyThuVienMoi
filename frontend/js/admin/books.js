@@ -1,7 +1,13 @@
+/**
+ * FILE: frontend/js/admin/books.js
+ * CHỨC NĂNG: Giao diện Quản lý Đầu sách (Admin/Thủ thư) — tìm kiếm, xem chi tiết,
+ *            thêm/sửa (gán nhiều danh mục) và xóa đầu sách.
+ */
 let adminBooks = [];
 let adminBookCategories = [];
 let bookSearchVersion = 0;
 
+// Khởi tạo giao diện Quản lý Sách kèm bộ lọc danh mục và thanh tìm kiếm
 async function loadBooks(version) {
     try {
         const categories = await apiRequest('/categories');
@@ -75,6 +81,7 @@ async function loadBooks(version) {
     }
 }
 
+// Gọi API lấy danh sách sách theo từ khóa và danh mục
 async function fetchBooks() {
     const table = document.getElementById('bookTable');
 
@@ -124,6 +131,7 @@ async function fetchBooks() {
     }
 }
 
+// Hiển thị bảng đầu sách kèm tổng số bản sao, có sẵn và đang mượn
 function renderBookTable() {
     const table = document.getElementById('bookTable');
 
@@ -246,6 +254,7 @@ function bookDetailRow(label, value) {
     `;
 }
 
+// Mở hộp thoại xem chi tiết 1 đầu sách kèm ảnh bìa
 async function viewBook(id) {
     const version = pageVersion;
 
@@ -352,6 +361,7 @@ function updateBookCategoryCount() {
         : 'Chưa chọn danh mục';
 }
 
+// Mở form Thêm mới hoặc Chỉnh sửa đầu sách (cho phép tích chọn nhiều danh mục)
 function openBookForm(book = null) {
     const editing = Boolean(book);
 
@@ -507,6 +517,7 @@ function openBookForm(book = null) {
         });
 }
 
+// Gửi dữ liệu Thêm/Sửa sách lên Backend (POST/PUT /api/books) và kích hoạt đồng bộ vector AI
 async function saveBook(event, id) {
     event.preventDefault();
 
@@ -574,6 +585,7 @@ async function saveBook(event, id) {
     }
 }
 
+// Xóa đầu sách (Backend sẽ chặn nếu sách đang có bản sao vật lý hoặc lịch sử mượn)
 async function deleteBook(id) {
     const book = adminBooks.find(
         item => Number(item.id) === id

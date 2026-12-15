@@ -1,10 +1,17 @@
+/**
+ * FILE: frontend/js/admin/statistics.js
+ * CHỨC NĂNG: Giao diện Thống kê & Báo cáo trực quan bằng thư viện Chart.js
+ *            (Tình trạng sách, Yêu cầu mượn, Biểu đồ 6 tháng, Top 5 sách hot & Thống kê danh mục).
+ */
 let libraryCharts = [];
 
+// Hủy các biểu đồ Chart.js cũ trước khi vẽ lại hoặc chuyển trang để tránh rò rỉ bộ nhớ
 function destroyLibraryCharts() {
     libraryCharts.forEach(chart => chart.destroy());
     libraryCharts = [];
 }
 
+// Tải dữ liệu thống kê tổng quan (/statistics) và nâng cao (/statistics/advanced)
 async function loadStatistics(version) {
     destroyLibraryCharts();
 
@@ -237,6 +244,7 @@ function createLibraryChart(id, config) {
     libraryCharts.push(chart);
 }
 
+// Khởi tạo 4 biểu đồ Chart.js: 2 biểu đồ tròn Doughnut + 2 biểu đồ cột Bar
 function renderLibraryCharts(stats, advanced) {
     destroyLibraryCharts();
 

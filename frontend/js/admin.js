@@ -1,3 +1,8 @@
+/**
+ * FILE: frontend/js/admin.js
+ * CHỨC NĂNG: Bộ điều phối chính của Cổng Quản trị / Thủ thư (admin.html)
+ * NHIỆM VỤ: Điều hướng 11 màn hình quản lý và tải dữ liệu Trang Tổng quan (Dashboard).
+ */
 const pageTitle = document.getElementById('pageTitle');
 const pageDescription = document.getElementById('pageDescription');
 const pageContent = document.getElementById('pageContent');
@@ -71,6 +76,7 @@ function infoRow(title, value) {
     `;
 }
 
+// Tải trang Tổng quan: hiển thị 8 thẻ KPI, thanh sức chứa kho (tối đa 1000 cuốn) và thống kê nhanh
 async function loadDashboard(version) {
     try {
         const data = await apiRequest('/statistics');
@@ -162,6 +168,7 @@ async function loadDashboard(version) {
     }
 }
 
+// Chuyển đổi giữa các trang con của Admin (tăng pageVersion để hủy kết quả fetch cũ nếu bấm chuyển nhanh)
 async function navigateTo(page) {
     if (!pages[page]) return;
 
@@ -237,6 +244,7 @@ async function navigateTo(page) {
     }
 }
 
+// Khởi tạo giao diện Admin: kiểm tra quyền super_admin / librarian và gắn sự kiện menu
 function initializeAdmin() {
     if (!requireAuth(['super_admin', 'librarian'])) {
         return;

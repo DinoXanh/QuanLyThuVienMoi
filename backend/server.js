@@ -1,3 +1,11 @@
+/**
+ * FILE: backend/server.js
+ * CHỨC NĂNG: Điểm khởi động chính của Backend API (Express.js)
+ * NHIỆM VỤ:
+ *  - Nạp biến môi trường (.env) và cấu hình middleware bảo mật đa lớp (Helmet, CORS Whitelist, Rate Limit).
+ *  - Gắn các nhóm đường dẫn API (/api/auth, /api/books, /api/search, /api/borrow-requests, /api/loans, ...).
+ *  - Tự động kiểm tra và tạo các chỉ mục CSDL (B-Tree, HNSW) & nâng cấp sức chứa 1000 cuốn khi server khởi động.
+ */
 require('dotenv').config();
 
 const express = require('express');
@@ -63,6 +71,7 @@ app.use(cors({
     allowedHeaders: ['Content-Type', 'Authorization']
 }));
 
+// Phân tích JSON trong body request, giới hạn 1MB để tránh tấn công gửi gói tin quá lớn
 app.use(express.json({ limit: '1mb' }));
 
 // Giới hạn tần suất request chống Brute-force ở cổng Đăng nhập / Đăng ký
@@ -91,21 +100,24 @@ app.use('/api', apiLimiter);
 app.use('/api/auth/login', authLimiter);
 app.use('/api/auth/register', authLimiter);
 
-app.use('/api/auth', authRoutes);
-app.use('/api/users', usersRoutes);
-app.use('/api/categories', categoriesRoutes);
-app.use('/api/books', booksRoutes);
-app.use('/api/copies', copiesRoutes);
-app.use('/api/borrow-requests', borrowRequestsRoutes);
-app.use('/api/loans', loansRoutes);
-app.use('/api/statistics', statisticsRoutes);
-app.use('/api/search', searchRoutes);
-app.use('/api/activity-logs', activityLogsRoutes);
+// Đăng ký 10 nhóm API chính của hệ thống Quản lý Thư viện
+app.use('/api/auth', authRoutes);                  // Đăng nhập, tự đăng ký độc giả
+app.use('/api/users', usersRoutes);                // Quản lý tài khoản (Admin/Thủ thư)
+app.use('/api/categories', categoriesRoutes);      // Quản lý danh mục sách
+app.use('/api/books', booksRoutes);                // Quản lý đầu sách & Gợi ý sách tương đồng AI
+app.use('/api/copies', copiesRoutes);              // Quản lý bản sao vật lý & sức chứa kho
+app.use('/api/borrow-requests', borrowRequestsRoutes); // Gửi, hủy, duyệt, từ chối yêu cầu mượn
+app.use('/api/loans', loansRoutes);                // Theo dõi phiếu mượn & xác nhận trả sách
+app.use('/api/statistics', statisticsRoutes);      // Thống kê tổng quan & biểu đồ nâng cao
+app.use('/api/search', searchRoutes);              // Tìm kiếm ngữ nghĩa AI (Multilingual E5 + pgvector)
+app.use('/api/activity-logs', activityLogsRoutes); // Xem nhật ký hoạt động (Audit Trail)
 
+// Route kiểm tra trạng thái server đang chạy
 app.get('/', (req, res) => {
     res.send('Backend quản lý thư viện đang hoạt động');
 });
 
+// Route kiểm tra kết nối thực tế tới PostgreSQL (Neon)
 app.get('/api/test', async (req, res) => {
     try {
         const result = await pool.query('SELECT NOW()');
@@ -122,10 +134,12 @@ app.get('/api/test', async (req, res) => {
     }
 });
 
+// API lấy thông tin người dùng hiện tại đang đăng nhập dựa vào JWT token
 app.get('/api/auth/me', authenticate, (req, res) => {
     res.json(req.user);
 });
 
+// API kiểm tra quyền truy cập dành riêng cho Admin / Thủ thư
 app.get('/api/admin/test',
     authenticate,
     authorize('super_admin', 'librarian'),
@@ -146,8 +160,10 @@ app.use((err, req, res, next) => {
 
 const PORT = process.env.PORT || 3000;
 
+// Hàm chạy tự động khi khởi động server: đảm bảo nâng cấp ràng buộc sức chứa 1000 cuốn và tạo đủ Index tối ưu
 async function ensureDatabaseUpgrades() {
     try {
+        // Kiểm tra nếu constraint cũ giới hạn dưới 1000 cuốn thì cập nhật lên BETWEEN 0 AND 1000
         await pool.query(`
             DO $$
             DECLARE
@@ -170,6 +186,7 @@ async function ensureDatabaseUpgrades() {
             END $$;
         `);
 
+        // Tạo các chỉ mục B-Tree (truy vấn nhanh bảng mượn/trả/log) và HNSW (tìm kiếm vector AI cực nhanh)
         await pool.query(`
             CREATE INDEX IF NOT EXISTS idx_book_copies_book_status ON book_copies(book_id, status);
             CREATE INDEX IF NOT EXISTS idx_borrow_requests_user_status ON borrow_requests(user_id, status);

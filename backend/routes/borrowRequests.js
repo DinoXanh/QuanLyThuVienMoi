@@ -1,3 +1,7 @@
+/**
+ * FILE: backend/routes/borrowRequests.js
+ * CHỨC NĂNG: API xử lý quy trình yêu cầu mượn sách (Độc giả gửi/hủy; Thủ thư từ chối/duyệt bằng ACID Transaction)
+ */
 const express = require('express');
 const pool = require('../database');
 const { authenticate, authorize } = require('../middleware/auth');
@@ -11,6 +15,7 @@ const { logActivity } = require('../services/activityLog');
 
 const router = express.Router();
 
+// Câu truy vấn tổng hợp thông tin yêu cầu mượn kèm mảng sách chi tiết (json_agg)
 const requestQuery = `
     SELECT br.*,
         u.full_name,
@@ -35,6 +40,7 @@ const requestQuery = `
     LEFT JOIN books b ON bri.book_id = b.id
 `;
 
+// GET /api/borrow-requests/my — Độc giả xem danh sách yêu cầu mượn sách của chính mình
 router.get('/my', authenticate,
     authorize('reader'),
     async (req, res) => {
@@ -58,6 +64,7 @@ router.get('/my', authenticate,
     }
 );
 
+// GET /api/borrow-requests — Thủ thư/Admin xem toàn bộ yêu cầu mượn (có thể lọc theo status)
 router.get('/', authenticate,
     authorize('super_admin', 'librarian'),
     async (req, res) => {
@@ -96,6 +103,7 @@ router.get('/', authenticate,
     }
 );
 
+// POST /api/borrow-requests — Độc giả gửi yêu cầu mượn mới (kiểm tra hạn mức 3 cuốn, sách quá hạn & tồn kho trong Transaction)
 router.post('/', authenticate,
     authorize('reader'),
     async (req, res) => {
@@ -278,6 +286,7 @@ router.post('/', authenticate,
     }
 );
 
+// PATCH /api/borrow-requests/:id/cancel — Độc giả tự hủy yêu cầu khi còn đang chờ duyệt (pending)
 router.patch('/:id/cancel', authenticate,
     authorize('reader'),
     async (req, res) => {
@@ -326,6 +335,7 @@ router.patch('/:id/cancel', authenticate,
     }
 );
 
+// PATCH /api/borrow-requests/:id/reject — Thủ thư từ chối yêu cầu mượn (bắt buộc nhập lý do)
 router.patch('/:id/reject', authenticate,
     authorize('super_admin', 'librarian'),
     async (req, res) => {
@@ -383,6 +393,7 @@ router.patch('/:id/reject', authenticate,
     }
 );
 
+// PATCH /api/borrow-requests/:id/approve — Thủ thư phê duyệt yêu cầu bằng ACID Transaction & khóa dòng FOR UPDATE
 router.patch('/:id/approve', authenticate,
     authorize('super_admin', 'librarian'),
     async (req, res) => {
@@ -507,6 +518,7 @@ router.patch('/:id/approve', authenticate,
 
             const selectedCopies = [];
 
+            // Khóa dòng từng bản sao available (FOR UPDATE) để ngăn 2 thủ thư duyệt trùng 1 cuốn cùng lúc
             for (const item of items) {
                 const copiesResult = await client.query(
                     `SELECT id, copy_code, book_id
@@ -530,6 +542,7 @@ router.patch('/:id/approve', authenticate,
                 selectedCopies.push(...copiesResult.rows);
             }
 
+            // Tạo phiếu mượn chính thức với hạn trả mặc định = ngày duyệt + LOAN_DURATION_DAYS (14 ngày)
             const loanResult = await client.query(
                 `INSERT INTO loans (
                     request_id,
